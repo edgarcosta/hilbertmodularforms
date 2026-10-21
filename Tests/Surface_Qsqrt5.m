@@ -1,6 +1,8 @@
 // test-time: ~4.5m
-// The Jacobian option preserves the certified level-one presentation with
-// generator weights given by Gundlach (1963).
+// The Jacobian option preserves the certified level-one presentation.
+// Gundlach 1963 (Math. Ann. 152, 226-256), Satz 8-10 pp.247-248, gives all
+// weights [2,5,6,15]; Hirzebruch 1976 (Russian Math. Surveys 31:5, 96-110),
+// Cor. 1 pp.108-109, states the even ring [2,6,10,20].
 procedure test_surface_qsqrt5_jacobian()
   F := QuadraticField(5);
   N := 1*Integers(F);
