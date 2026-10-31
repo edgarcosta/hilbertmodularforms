@@ -21,6 +21,7 @@ fail the row-sum assertion in `precompute_tps` (`ModFrmHil/precompute.m`).
 | D=5, level (2) | Q(sqrt 5) canonical ring vs A4 invariants of Hirzebruch's principal-level ring, deterministic witness map | `canonical_ring_Qsqrt5_level2.m` | CI |
 | D=5, level (sqrt5) | Q(sqrt 5) canonical ring vs even D5 invariants of Hirzebruch's principal-level ring (c^2 = 5*C), deterministic witness map | `canonical_ring_Qsqrt5_level_sqrt5.m` | CI |
 | D=8 | Q(sqrt 8) canonical ring vs Hirzebruch double cover (rational sign c^2 = -C), deterministic witness map | `canonical_ring_Qsqrt2.m` | CI |
+| D=8 | Q(sqrt 2) symmetric even ring vs Hammond: free on weights 2, 4, 6, equal to the swap-fixed subring of the stored ring | `symmetric_ring_Qsqrt2.m` | CI |
 | D=8, Gamma0(p2) | Q(sqrt 2) canonical ring vs the even Gamma0(p2) invariants of van der Geer's level-(2) ring, deterministic witness map | `canonical_ring_Qsqrt2_gamma0_p2.m` | CI |
 | D=13 | Q(sqrt 13) canonical ring vs van der Geer-Zagier, deterministic witness map | `canonical_ring_Qsqrt13.m` | CI |
 | D=17 | Q(sqrt 17) canonical ring vs even, trivial-multiplier subring of Mayer's literal Thm 6.5.1 presentation, deterministic witness maps | `canonical_ring_Qsqrt17.m` | CI |
@@ -72,6 +73,7 @@ over Q to the literature equations, via a stored witness map in
     % Verified in examples/canonical_ring_Qsqrt5_level2.m (level (2); A4 invariants of Hirzebruch's Gamma(2) ring).
     % Verified in examples/canonical_ring_Qsqrt5_level_sqrt5.m (level (sqrt5); even D5 invariants of Hirzebruch's Gamma(sqrt5) ring, c^2 = 5*C).
     % Verified in examples/canonical_ring_Qsqrt2.m  (D=8; Hirzebruch's double cover, rational sign c^2 = -C).
+    % Verified in examples/symmetric_ring_Qsqrt2.m  (D=8; Hammond, as the swap-fixed subring of our ring).
     % Verified in examples/canonical_ring_Qsqrt13.m (van der Geer and Zagier).
     % Verified in examples/canonical_ring_Qsqrt17.m (even, trivial-multiplier subring of Mayer's literal Thm 6.5.1 presentation).
 
