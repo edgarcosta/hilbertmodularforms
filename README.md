@@ -31,7 +31,7 @@ make debug/<testfile.m>     # run a single test with debug-on-error
 make clean                  # clear cached precomputed data
 ```
 
-CI runs `Tests/` and `examples/` on master pushes and pushes to ready PRs without merge conflicts.
+CI runs `Tests/` and `examples/` on master pushes and pushes to every PR, draft or ready, without merge conflicts.
 Files taking over about 20 minutes belong in `Tests/slow/` or `examples/slow/`, run nightly on master.
 Start the Tests workflow from the Actions tab to run both tiers on any branch.
 CI skips known failures whose filenames start with an underscore.
