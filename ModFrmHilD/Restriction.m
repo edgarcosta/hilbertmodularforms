@@ -1,8 +1,17 @@
+function classical_nebentypus_of_restriction(chiF, N, ZF)
+  // psi(n) = chiF(n*ZF) for n > 0 coprime to N; it is 1 for n = 1 mod N. The unit generators
+  // of G are positive, so chiF's infinity type gives psi(-1) = (-1)^k for the classical weight k.
+  Cf := CyclotomicField(Order(chiF));
+  G := DirichletGroup(N, Cf);
+  targets := [Cf | chiF((Integers()!u)*ZF) : u in UnitGenerators(G)];
+  return MinimalBaseRingCharacter(DirichletCharacterFromValuesOnUnitGenerators(G, targets));
+end function;
+
 intrinsic RestrictionToDiagonal(f::ModFrmHilDElt,M::ModFrmHilDGRng,bb::RngOrdIdl : AsCoefficients:=false) -> Any
-  {The diagonal restriction of component bb of f in M, of weight &+Weight(f)
-  and level the positive generator of (Level(f)*bb) meet Z.
-  The parameter AsCoefficients (default false) gives the coefficient sequence without requiring rational coefficients.
-  See also qExpansion}
+  {The diagonal restriction of component bb of f in M, of weight &+Weight(f),
+  level the positive generator of (Level(f)*bb) meet Z, and induced nebentypus.
+  The parameter AsCoefficients (default false) gives the coefficient sequence without
+  requiring rational coefficients. See also qExpansion}
   F := M`BaseField;
   ZF := Integers(F);
   NN := Level(f);
@@ -46,7 +55,14 @@ intrinsic RestrictionToDiagonal(f::ModFrmHilDElt,M::ModFrmHilDGRng,bb::RngOrdIdl
     return coeffs;
   end if;
 
-  modForms := ModularForms(Gamma0(N),classical_weight);
+  chiF := Character(Parent(f));
+  if IsTrivial(chiF) then
+    modForms := ModularForms(Gamma0(N), classical_weight);
+  else
+    psi := classical_nebentypus_of_restriction(chiF, N, ZF);
+    modForms := IsTrivial(psi) select ModularForms(Gamma0(N), classical_weight)
+                                 else ModularForms(psi, classical_weight);
+  end if;
   if denom ne 1 then
     modForms := BaseExtend(modForms, Rationals());
   end if;
