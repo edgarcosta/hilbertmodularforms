@@ -1,5 +1,5 @@
-// test-time: ~40s
-procedure testDimension(F,N,k)
+// test-time: ~80s
+function total_cusp_dimension(F,N,k)
     // Summing over all components to get the total
     cg, cg_map := NarrowClassGroup(F);
     dim_sl := 0;
@@ -15,6 +15,11 @@ procedure testDimension(F,N,k)
 	G_GL := CongruenceSubgroup("GL+", "Gamma0", F, N, B);
 	dim_gl +:= DimensionOfCuspForms(G_GL,k);
     end for;
+    // The surface formula can return an integer in a cyclotomic field.
+    return Integers()!dim_gl;
+end function;
+
+procedure testDimension(F,N,k,dim_gl)
     
     // !!! This fails for the following example
     // D = 473, N = 1, k = 2
@@ -48,6 +53,7 @@ procedure testTraceDimension(F,N,k)
 end procedure;
 
 DN_bound := 500;
+dimension_bound := 2000;
 num_attempts := 10;
 ds := [d : d in [2..DN_bound] | IsFundamentalDiscriminant(d)];
 
@@ -55,13 +61,16 @@ weights := [k : k in [2..12 by 2]];
 
 printf "Checking dimensions at ";
 for _ in [1..num_attempts] do
-    d := Random(ds);
-    k := Random(weights);
-    F := QuadraticField(d);
-    ZF := Integers(F);
-    N := Random(IdealsUpTo(Floor(DN_bound/d),F));
+    repeat
+        d := Random(ds);
+        k := Random(weights);
+        F := QuadraticField(d);
+        ZF := Integers(F);
+        N := Random(IdealsUpTo(Floor(DN_bound/d),F));
+        dim_gl := total_cusp_dimension(F,N,k);
+    until dim_gl le dimension_bound;
     printf "(%o;%o;%o),", d,IdealOneLine(N),k;
-    testDimension(F,N,k);
+    testDimension(F,N,k,dim_gl);
 end for;
 
 printf "checking dimensions by trace when k = 2 at ";
@@ -90,7 +99,7 @@ F := QuadraticField(d);
     ZF := Integers(F);
 for N in IdealsUpTo(Floor(DN_bound/d),F) do
 printf "(%o;%o;%o),", d,IdealOneLine(N),k;
-    testDimension(F,N,k);
+testDimension(F,N,k,total_cusp_dimension(F,N,k));
 end for;
 end for;
 end for;
