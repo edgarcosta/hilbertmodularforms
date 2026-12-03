@@ -44,13 +44,14 @@ jobs:
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
 
-      # Only list fork files here; executing them requires the test job permission check.
+      # Only list fork files here; execute scripts from the base checkout.
       - uses: actions/checkout@v2
         if: github.event_name == 'pull_request_target'
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           path: pr-head
           persist-credentials: false
+          allow-unsafe-pr-checkout: true
 
       - name: Guard against duplicate test basenames
         working-directory: ${{ github.event_name == 'pull_request_target' && 'pr-head' || '.' }}
@@ -97,6 +98,19 @@ jobs:
       has_access: ${{ steps.my-key.outputs.has_access }}
 
     steps:
+      - name: Check fork PR author permission
+        if: github.event_name == 'pull_request_target'
+        shell: bash
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          permission=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$AUTHOR/permission" --jq .permission)
+          case "$permission" in
+            admin|write) ;;
+            *) echo "The PR author does not have write access."; exit 1 ;;
+          esac
+
       - id: my-key
         env:
           MAGMA_URL: ${{ secrets.MAGMA_URL }}
@@ -175,6 +189,7 @@ jobs:
     steps:
       - name: Check user permission
         id: check
+        if: github.event_name != 'pull_request_target'
         uses: scherermichael-oss/action-has-permission@master
         with:
           required-permission: write
@@ -182,19 +197,20 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Stop workflow for users with no write access
-        if: "! steps.check.outputs.has-permission"
+        if: "github.event_name != 'pull_request_target' && ! steps.check.outputs.has-permission"
         run: |
           echo "Sorry! Your permissions are insufficient."
           false
 
       - name: The user has write access
-        if: "steps.check.outputs.has-permission"
+        if: "github.event_name != 'pull_request_target' && steps.check.outputs.has-permission"
         run: |
           echo "The user has write access"
 
       - uses: actions/checkout@v2
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          allow-unsafe-pr-checkout: true
 
       - name: Cache magma
         uses: actions/cache@v3
