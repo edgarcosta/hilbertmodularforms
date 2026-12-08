@@ -7,7 +7,7 @@
 //Auxiliary function to handle the optional parameters for Basis calls
 
 function SubBasis(basis, IdealClassesSupport, Symmetric)
-  if IsNull(basis) then return basis; end if;
+  if IsEmpty(basis) then return basis; end if;
   IdealClassesCopy:=IdealClassesSupport;
   Mk := Parent(basis[1]);
   // handle optional argument IdealClassesSupport
