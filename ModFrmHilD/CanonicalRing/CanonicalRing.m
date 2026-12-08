@@ -1151,9 +1151,10 @@ DomainProofFormat := recformat<
   CharacteristicPolynomial
 >;
 
-function SparseGradedDomainParameters(I, budget)
+function sparse_graded_domain_parameters(I, budget)
   R := Generic(I);
-  if Dimension(I) ne 3 then
+  d := Dimension(I);
+  if d le 0 then
     return [R | ];
   end if;
   weights := Sort(Setseq({WeightedDegree(R.i) : i in [1..Rank(R)]}));
@@ -1161,17 +1162,25 @@ function SparseGradedDomainParameters(I, budget)
   H := HilbertSeries(I);
   t := Parent(H).1;
   patterns := [];
-  for a in [1..#weights] do
-    for b in [a..#weights] do
-      for c in [b..#weights] do
-        degrees := [weights[a],weights[b],weights[c]];
-        // A finite parameter quotient makes H times these factors a polynomial.
-        if Degree(Denominator(H * &*[1-t^w : w in degrees])) eq 0 then
-          Append(~patterns, <&*degrees,[a,b,c]>);
-        end if;
-      end for;
+  indices := [1 : i in [1..d]];
+  while true do
+    degrees := [weights[i] : i in indices];
+    // A finite parameter quotient makes H times these factors a polynomial.
+    if Degree(Denominator(H * &*[1 - t^w : w in degrees])) eq 0 then
+      Append(~patterns, <&*degrees, indices>);
+    end if;
+    j := d;
+    while j gt 0 and indices[j] eq #weights do
+      j -:= 1;
+    end while;
+    if j eq 0 then
+      break;
+    end if;
+    next := indices[j] + 1;
+    for k in [j..d] do
+      indices[k] := next;
     end for;
-  end for;
+  end while;
   Sort(~patterns);
   checked := 0;
   for phase in [1..2] do
@@ -1180,46 +1189,51 @@ function SparseGradedDomainParameters(I, budget)
       pool := [[i] : i in inds];
       if phase eq 2 then
         for size in [2..#inds] do
-          pool cat:= Sort([Sort(Setseq(s)) : s in Subsets(Seqset(inds),size)]);
+          pool cat:= Sort([Sort(Setseq(s)) : s in Subsets(Seqset(inds), size)]);
         end for;
       end if;
       Append(~pools, pool);
     end for;
     for p in patterns do
-      a := p[2][1]; b := p[2][2]; c := p[2][3];
-      for i in [1..#pools[a]] do
-        jmin := a eq b select i+1 else 1;
-        for j in [jmin..#pools[b]] do
-          kmin := b eq c select j+1 else 1;
-          for k in [kmin..#pools[c]] do
-            supports := [pools[a][i],pools[b][j],pools[c][k]];
-            if phase eq 2 and &and[#s eq 1 : s in supports] then
-              continue;
-            end if;
-            mat := Matrix(Rationals(),
-                [[j in s select 1 else 0 : j in [1..Rank(R)]] : s in supports]);
-            if Rank(mat) lt 3 then
-              continue;
-            end if;
-            fs := [R | &+[R.i : i in s] : s in supports];
-            if checked ge budget then
-              return [R | ];
-            end if;
-            checked +:= 1;
-            // Partial dimension checks can cost much more than a finite quotient.
-            if Dimension(I + ideal<R | fs>) eq 0 then
-              return fs;
-            end if;
-          end for;
-        end for;
-      end for;
+      indices := [1];
+      while #indices gt 0 do
+        j := #indices;
+        if indices[j] gt #pools[p[2][j]] then
+          Prune(~indices);
+          if #indices gt 0 then
+            indices[#indices] +:= 1;
+          end if;
+        elif j lt d then
+          Append(~indices, p[2][j] eq p[2][j + 1] select indices[j] + 1 else 1);
+        else
+          supports := [pools[p[2][k]][indices[k]] : k in [1..d]];
+          indices[d] +:= 1;
+          if phase eq 2 and &and[#s eq 1 : s in supports] then
+            continue;
+          end if;
+          mat := Matrix(Rationals(),
+              [[j in s select 1 else 0 : j in [1..Rank(R)]] : s in supports]);
+          if Rank(mat) lt d then
+            continue;
+          end if;
+          fs := [R | &+[R.i : i in s] : s in supports];
+          if checked ge budget then
+            return [R | ];
+          end if;
+          checked +:= 1;
+          // Partial dimension checks can cost much more than a finite quotient.
+          if Dimension(I + ideal<R | fs>) eq 0 then
+            return fs;
+          end if;
+        end if;
+      end while;
     end for;
   end for;
   return [R | ];
 end function;
 
 function GradedDomainParameters(I, attempts)
-  sparse := SparseGradedDomainParameters(I, 64*attempts);
+  sparse := sparse_graded_domain_parameters(I, 64*attempts);
   if #sparse gt 0 then
     return sparse;
   end if;
@@ -1286,8 +1300,8 @@ an exact proof record tied to I, with Status "domain proved", "not a domain", or
 "domain unproved". Try factorization, complete intersection normality, and a
 Cohen-Macaulay specialization, then IsPrime in a separate Magma process with a
 PrimeTimeLimit in seconds (zero skips it). Parameters may supply a homogeneous
-system of parameters. With ParameterAttempts positive, first try triples of distinct
-generators, then nonempty sums of generators of the same weight, in dimension three.
+system of parameters. With ParameterAttempts positive, first try distinct
+generators, then nonempty sums of generators of the same weight, filling the dimension.
 Test at most 64*ParameterAttempts sparse quotients. If none is finite within this
 budget, try ParameterAttempts choices per variable weight,
 then at most ParameterAttempts times the number of distinct weights whole systems.
