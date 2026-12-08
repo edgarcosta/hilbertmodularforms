@@ -18,6 +18,7 @@ fail the row-sum assertion in `precompute_tps` (`ModFrmHil/precompute.m`).
 | Hilbert modular threefolds | D=49 level (2) weight 4 defect-to-q-expansion bridge, both cusps: full four-row vanishing matrix via the Fricke involution, rank 4, surviving dimension 2, witnessing the arXiv:2501.15719 positive Kodaira-dimension row | `d49_level2_defect_bridge.m` | CI |
 | D=5 | Q(sqrt 5) canonical ring vs Gundlach/Hirzebruch, deterministic witness map | `canonical_ring_Qsqrt5.m` | CI |
 | D=8 | Q(sqrt 8) canonical ring vs Hirzebruch double cover (rational sign c^2 = -C), deterministic witness map | `canonical_ring_Qsqrt2.m` | CI |
+| D=8, Gamma0(p2) | Q(sqrt 2) canonical ring vs the even Gamma0(p2) invariants of van der Geer's level-(2) ring, deterministic witness map | `canonical_ring_Qsqrt2_gamma0_p2.m` | CI |
 | D=13 | Q(sqrt 13) canonical ring vs van der Geer-Zagier, deterministic witness map | `canonical_ring_Qsqrt13.m` | CI |
 | Elkies-Kumar, D=5 | Q(sqrt 5) level 1 vs Elkies-Kumar's Y_-(5): function fields isomorphic over Q, Siegel pullbacks give their Igusa-Clebsch map | `slow/elkies_kumar_D5.m` | nightly |
 | Elkies-Kumar, D=8 | Q(sqrt 8) level 1 vs Elkies-Kumar's Y_-(8): function fields isomorphic over Q, Siegel pullbacks give their Igusa-Clebsch map | `elkies_kumar_D8.m` | CI |
