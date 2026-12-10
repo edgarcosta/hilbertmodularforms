@@ -1,3 +1,4 @@
+// Skipped in CI because a cold run exceeds the 6-hour job limit.
 // Slow driver for the cyclic cubic threefold model (see
 // examples/slow/cyclic_cubic_threefold.m): regenerates the unconditional
 // relation-freeness certificates at precision 450 and the dimension bookkeeping
