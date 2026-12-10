@@ -22,6 +22,7 @@ fail the row-sum assertion in `precompute_tps` (`ModFrmHil/precompute.m`).
 | D=8 | Q(sqrt 8) canonical ring vs Hirzebruch double cover (rational sign c^2 = -C), deterministic witness map | `canonical_ring_Qsqrt2.m` | CI |
 | D=8, Gamma0(p2) | Q(sqrt 2) canonical ring vs the even Gamma0(p2) invariants of van der Geer's level-(2) ring, deterministic witness map | `canonical_ring_Qsqrt2_gamma0_p2.m` | CI |
 | D=13 | Q(sqrt 13) canonical ring vs van der Geer-Zagier, deterministic witness map | `canonical_ring_Qsqrt13.m` | CI |
+| D=17 | Q(sqrt 17) canonical ring vs even, trivial-multiplier subring of Mayer's literal Thm 6.5.1 presentation, deterministic witness maps | `canonical_ring_Qsqrt17.m` | CI |
 | Elkies-Kumar, D=5 | Q(sqrt 5) level 1 vs Elkies-Kumar's Y_-(5): function fields isomorphic over Q, Siegel pullbacks give their Igusa-Clebsch map | `slow/elkies_kumar_D5.m` | nightly |
 | Elkies-Kumar, D=8 | Q(sqrt 8) level 1 vs Elkies-Kumar's Y_-(8): function fields isomorphic over Q, Siegel pullbacks give their Igusa-Clebsch map | `elkies_kumar_D8.m` | CI |
 | Elkies-Kumar, D=13 | Q(sqrt 13) level 1 vs Elkies-Kumar's Y_-(13): function fields isomorphic over Q, Siegel pullbacks give their Igusa-Clebsch map | `elkies_kumar_D13.m` | CI |
@@ -69,6 +70,7 @@ over Q to the literature equations, via a stored witness map in
     % Verified in examples/canonical_ring_Qsqrt5_level_sqrt5.m (level (sqrt5); even D5 invariants of Hirzebruch's Gamma(sqrt5) ring, c^2 = 5*C).
     % Verified in examples/canonical_ring_Qsqrt2.m  (D=8; Hirzebruch's double cover, rational sign c^2 = -C).
     % Verified in examples/canonical_ring_Qsqrt13.m (van der Geer and Zagier).
+    % Verified in examples/canonical_ring_Qsqrt17.m (even, trivial-multiplier subring of Mayer's literal Thm 6.5.1 presentation).
 
-The canonical-ring examples cover level 1 for D=5, 8, 13 and levels (2) and
-(sqrt5) for D=5.
+The canonical-ring examples cover level 1 for D=5, 8, 13 and 17 and levels (2) and (sqrt5) for D=5.
+For D=17, the abstract presentation is certified; its Fourier normalization remains unresolved.
