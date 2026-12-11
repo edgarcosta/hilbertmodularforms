@@ -1,5 +1,5 @@
 // run in the hilbertmodularforms directory by loading config.m and then 
-// load "ModFrmHilD/CanonicalRing/compute_gen_weight_data.m";
+// load "scripts/compute_gen_weight_data.m";
 path_to_data := "../hilbertmodularsurfacesdata/CanonicalRingEquations";
 files := Split(Pipe(Sprintf("ls %o", path_to_data), ""), "\n");
 print files;
