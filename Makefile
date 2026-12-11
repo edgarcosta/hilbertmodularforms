@@ -1,7 +1,7 @@
-CHECK_FILES := $(patsubst Tests/%,check/%,$(wildcard Tests/*.m)) \
-               $(patsubst examples/%,check/%,$(wildcard examples/*.m))
-SLOW_CHECK_FILES := $(patsubst Tests/%,check/%,$(wildcard Tests/slow/*.m)) \
-                    $(patsubst examples/%,check/%,$(wildcard examples/slow/*.m))
+CHECK_FILES := $(patsubst Tests/%,check/%,$(filter-out Tests/_%.m,$(wildcard Tests/*.m))) \
+               $(patsubst examples/%,check/%,$(filter-out examples/_%.m,$(wildcard examples/*.m)))
+SLOW_CHECK_FILES := $(patsubst Tests/%,check/%,$(filter-out Tests/slow/_%.m,$(wildcard Tests/slow/*.m))) \
+                    $(patsubst examples/%,check/%,$(filter-out examples/slow/_%.m,$(wildcard examples/slow/*.m)))
 
 
 MAKEFLAGS += -j$(shell nproc 2> /dev/null || printf 1)

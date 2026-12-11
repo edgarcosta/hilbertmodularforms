@@ -7,7 +7,7 @@ elif assigned target and target ne "" then
   tests := Split(Pipe("ls Tests/*.m Tests/slow/*.m examples/*.m examples/slow/*.m 2>/dev/null",
                       ""), "\n");
 else
-  tests := Split(Pipe("ls Tests/*.m examples/*.m 2>/dev/null", ""), "\n");
+  tests := Split(Pipe("ls Tests/*.m examples/*.m 2>/dev/null | grep -v '/_'", ""), "\n");
 end if;
 if assigned debug then
   SetDebugOnError(true);
