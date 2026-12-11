@@ -11,6 +11,13 @@ function default_dir()
   return package_dir cat "/Precomputations/";
 end function;
 
+procedure ensure_parent_directory(filename)
+  directory := filename[1..#filename - #BaseName(filename)];
+  if directory ne "" then
+    MakeDirectory(directory : ExistOk := true);
+  end if;
+end procedure;
+
 intrinsic SaveFilePrefix(Mk::ModFrmHilD) -> MonStgElt
   {
     Builds a prefix encoding the field, level, weight, and character
@@ -80,6 +87,7 @@ intrinsic SaveBasis(savefile_path::MonStgElt, B::SeqEnum[ModFrmHilDElt])
 
     Note that this will OVERWRITE the contents of savedir/savefile_path.
   }
+  ensure_parent_directory(savefile_path);
   savefile := Open(savefile_path, "w+");
 
   if #B eq 0 then

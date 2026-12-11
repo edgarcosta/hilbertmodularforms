@@ -9,7 +9,7 @@ This file contains the following routines used for the Trace.m code:
   - PrecomputeTraceForm: Does precomputations for a series of trace forms T(a_1)t, ..., T(a_n)t specified by a list of ideals [a_1,...,a_n]
 */
 
-import "../SaveAndLoad.m": default_dir;
+import "../SaveAndLoad.m": default_dir, ensure_parent_directory;
 
 
 function TriplesFilename(ZF)
@@ -21,6 +21,7 @@ end function;
 procedure SaveTriples(triples)
   ZF := Universe(triples);
   filename := TriplesFilename(ZF);
+  ensure_parent_directory(filename);
   WriteObject(Open(filename, "w"), [<Eltseq(k), v[1], v[2], Eltseq(v[3])> : k->v in triples]);
 end procedure;
 
