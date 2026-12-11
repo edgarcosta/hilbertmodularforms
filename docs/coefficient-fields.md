@@ -1,22 +1,10 @@
 # Coefficient fields, Hecke-matrix fields, and coercion in ModFrmHil / ModFrmHilD
 
-A field guide to the number-field plumbing around Hilbert modular forms in this repo, written
-after long debugging sessions on the descent-to-minimal-field, nebentypus-coercion, and
-eigenbasis-optimization performance work. It focuses on **ModFrmHil** (`hecke_field.m`, `hecke.m`,
-`finitefield.m`, `diamond.m`, `weight_rep.m`) with the relevant **ModFrmHilD** bits (`FldExt.m`,
-`Components.m`, `Space.m`) where they interact.
+This reference describes coefficient fields, embeddings, and coercion constraints in `ModFrmHil` and `ModFrmHilD`.
+It covers `hecke_field.m`, `hecke.m`, `finitefield.m`, `diamond.m`, and `weight_rep.m`, together with `FldExt.m`, `Components.m`, and `Space.m` where they interact.
 
-This is the single canonical reference for this subsystem; it supersedes the former
-`NONPARITIOUS_COERCION_HANDOFF.md` and `PERF_COERCION_HANDOFF.md` (folded in here). The
-`BUG_cubic_paritious_nonparallel.md` / `BUG_nonparallel_findings.md` files are separate historical
-investigation logs, not reference material.
-
-If you remember one thing: **most of the bugs in this area are the same bug** — two number fields
-that are *abstractly isomorphic but are different Magma objects*, or the *wrong Galois conjugate*
-getting chosen when coercing between fields. `StrongCoerce` exists to pin the conjugate, but it has
-sharp edges (below), so the code is **parity-gated**: paritious weights pin via marked archimedean
-places, nonparitious weights pin via the hand-built embedding. That gate is deliberate and correct,
-not a wart — see §5.
+Coercions must preserve the chosen conjugate when fields are abstractly isomorphic but are distinct Magma objects.
+Paritious and definite computations use marked archimedean places; indefinite nonparitious computations use the stored embedding described in section 5.
 
 ---
 
@@ -278,7 +266,7 @@ chase uniformity — see §9.
 
 ---
 
-## 6. Performance: the PR #533 (eigenbasis-opt) regression and its fix
+## 6. Historical performance: the eigenbasis-optimization regression and its fix
 
 PR #533 (`eigenbasis-optimizations`, merge `253ab5e9`) made every weight-`(2,k)` cusp-basis
 computation balloon to **6–11 GB and "not finish"**, and ~3× slower even when it finished. (The
@@ -292,7 +280,7 @@ the "49 s" quoted in the original slowdown report was wrong.)
 3. **`6f2c1507`'s `anchor_to_M`** (§4) → per-prime `dim(MA)→dim(M)` restriction through `M`'s
    ~145-bit-entry inverse (~18 s/prime × ~21 primes).
 
-**The fix (this branch, 4 files, all correctness-preserving):**
+**The four-file performance change:**
 - `FldExt.m`: StrongCoerce cache → `AssociativeArray` (fixes 1).
 - `hecke.m`: paritious descent builds the marked-place embedding once and uses `@@` (fixes 2);
   nonparitious descent unchanged.
@@ -300,11 +288,11 @@ the "49 s" quoted in the original slowdown report was wrong.)
   (fixes 3); also drops paritious `multiplication_escape_cubic` from 172 s → 36 s.
 - `hecke_field.m`: one attribute declaration (`strong_descent_embs`).
 
-Result: dim-54 `(2,4)` prec-80 goes from 6–11 GB / stalls to **207 s / ~76 MB**, matching pre-eigopt
-while keeping every correctness test green (all `multiplication_escape_*`, `nonparitious_cubic`,
-`eigenbasis*`, `strong_coercion`, the `Bug*` battery, etc.). `Bug143` is a flaky timing-ratio
-assertion (passes uncontended); `hecke_matrix.m` is ~3.5 min on 2.29-8 on master too;
-`base-change.m` is a pre-existing weight-1 precision failure.
+Historical runs on Magma 2.29-8 reported **207 s / ~76 MB** for the dim-54 `(2,4)` prec-80 computation, matching the pre-eigopt time.
+Previously it used 6-11 GB or stalled.
+The investigation recorded passing correctness checks (`multiplication_escape_*`, `nonparitious_cubic`, `eigenbasis*`, `strong_coercion`, and the `Bug*` tests).
+It also recorded an uncontended pass for the `Bug143` timing-ratio assertion, about 3.5 minutes for `hecke_matrix.m` on master, and a weight-1 precision failure in `base-change.m`.
+These are historical observations, not current timing guarantees or a current list of known test failures.
 
 ---
 
@@ -400,7 +388,7 @@ two things:
 | products "escape" the target cusp space (multi-orbit) | up-coercion / descent conjugate mismatch (§3, §4) |
 | non-commuting Hecke operators | the above — descent/up-coercion picked incoherent conjugates |
 | wrong Galois conjugate but no error | `MarkedEmbedding` not the place the construction assumes (§5), or `L!x`/`Roots` default conjugate |
-| weight-(2,k) basis uses 6–11 GB / doesn't finish | the PR #533 regression (§6) — should be fixed on this branch |
+| weight-(2,k) basis uses 6-11 GB / does not finish | the historical performance regression described in section 6 |
 | nonparitious result differs across otherwise-identical runs | `eig` sign non-determinism (§5 caveat) |
 
 ---
@@ -420,7 +408,5 @@ two things:
 - `ModFrmHilD/Space.m` — `DefaultCoefficientRing`, `SetAlgorithm`/`SetQuaternionOrder`.
 - `ModFrmHilD/Components.m` — `Coefficient`, `HMFGetLowerSetFromExpansion`, `HMFConstructExpansion`.
 
-Related PRs (edgarcosta/hilbertmodularforms): #530 (StrongCoerce root-matching + cache), #533
-(multi-orbit descent + parity-gated coercion + eigenbasis opt), #534 (SafeCompositum non-normal),
-#535 (nebentypus coefficient coercion). Commit `9b754f1` (nonparitious `√z` via the weight-rep
-marked embedding, Magma 2.29-8); `6f2c1507` (the multi-orbit fix this branch reworks for perf).
+Related pull requests cover [StrongCoerce root-matching and its cache](https://github.com/edgarcosta/hilbertmodularforms/pull/530), [multi-orbit descent, parity-gated coercion, and eigenbasis optimization](https://github.com/edgarcosta/hilbertmodularforms/pull/533), [SafeCompositum for non-normal fields](https://github.com/edgarcosta/hilbertmodularforms/pull/534), and [nebentypus coefficient coercion](https://github.com/edgarcosta/hilbertmodularforms/pull/535).
+The nonparitious square-root construction uses the weight-representation marked embedding in commit `9b754f1` (Magma 2.29-8); the earlier multi-orbit fix is commit `6f2c1507`, discussed in section 6.

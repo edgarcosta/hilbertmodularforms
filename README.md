@@ -11,7 +11,10 @@ This package accompanies two papers:
 
 ## Loading the package
 
-Requires Magma. Attach the package via its top-level `spec` file:
+Requires Magma.
+The relative paths below assume the repository root as the current directory.
+CI uses the Magma cache version key `2.30-1`; this is not a minimum supported version.
+Attach the package via its top-level `spec` file:
 
 ```magma
 AttachSpec("spec");
@@ -21,7 +24,7 @@ A convenience file `config.m` is also provided, which attaches the spec and sets
 
 ## Tests
 
-Tests live in `Tests/` and are run via the included `Makefile`:
+Tests live in `Tests/` and are run via the included `Makefile`, which expects `magma` on `PATH`:
 
 ```bash
 make check                  # Tests/ and examples/, using all CPU cores
@@ -45,6 +48,7 @@ magma -b filename:=Tests/<testfile.m> exitsignal:='' run_tests.m
 ## Source code
 
 Brief explanations of each top-level directory.
+See the [coefficient-field reference](docs/coefficient-fields.md) for fields, embeddings, and coercion constraints in the two form packages.
 
 ### ModFrmHil
 
@@ -60,10 +64,6 @@ ModFrmHilDGRng  >  ModFrmHilD  >  ModFrmHilDElt  >  ModFrmHilDEltComp
 
 with subdirectories for form creation (`Creation/` — Eisenstein, theta, base change, dihedral, trace forms), canonical rings (`CanonicalRing/`), and trace formula data (`Trace/`).
 
-### HilbertSeries
-
-Formulas for Hilbert series of Hilbert modular surfaces.
-
 ### Verification
 
 Code to verify computed equations against equations in the literature.
@@ -75,21 +75,22 @@ Package specification files; see the Magma [handbook section on packages](http:/
 ## Examples and work in progress
 
 - `examples/` holds the papers' worked examples; `examples/slow/` holds the expensive cases, run nightly. See `examples/README.md` for the files by paper section.
-- `WorkInProgress/` contains demonstrations and exploratory scripts that may or may not currently run end-to-end.
+- `WorkInProgress/` contains demonstrations and exploratory scripts that may or may not currently run end-to-end, including the unfinished [Hilbert-series prototype](WorkInProgress/HilbertSeriesFormulas.m).
 
 ## Scripts and data
 
-Scripts in `scripts/` generate data for [hilbertmodularsurfacesdata](https://github.com/edgarcosta/hilbertmodularsurfacesdata), which in turn feeds [https://alpha.lmfdb.xyz/HilbertModularSurface/Q/](https://alpha.lmfdb.xyz/HilbertModularSurface/Q/). Each script documents its calling convention at the top of the file. For example:
+Scripts in `scripts/` generate data for [hilbertmodularsurfacesdata](https://github.com/edgarcosta/hilbertmodularsurfacesdata), which in turn feeds [https://alpha.lmfdb.xyz/HilbertModularSurface/Q/](https://alpha.lmfdb.xyz/HilbertModularSurface/Q/).
+The [script guide](scripts/README.md) lists arguments, prerequisites, and output destinations.
+For example, to compute cusp-form Hilbert series:
 
 ```bash
-magma -b D:=13 ambient:=SL gamma:=Gamma0 scripts/generate_hs.m
+magma -b D:=13 scripts/generate_hs.m
 ```
 
-For parallel runs across many discriminants we use GNU Parallel, e.g.:
+For parallel runs of the subgroup-based invariant generator across many discriminants, use GNU Parallel:
 
 ```bash
-A=GL; G=Gamma0; t=hs
-parallel -j 64 magma -b D:={} ambient:=$A gamma:=$G scripts/generate_${t}.m ::: {1..3000}
+parallel -j 64 magma -b D:={} ambient:=GL gamma:=Gamma0 scripts/generate_inv.m ::: {1..3000}
 ```
 
 ## License
