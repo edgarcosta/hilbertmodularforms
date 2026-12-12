@@ -26,6 +26,7 @@ fail the row-sum assertion in `precompute_tps` (`ModFrmHil/precompute.m`).
 | D=5 and D=8 integral generators | Nagaoka's normalized symmetric generators, coefficient dictionaries and diagonal restrictions | `symmetric_rings_Nagaoka_D5_D8.m` | CI |
 | D=13 | Q(sqrt 13) canonical ring vs van der Geer-Zagier, deterministic witness map | `canonical_ring_Qsqrt13.m` | CI |
 | D=13 level (2) | van der Geer-Zagier Theorem 9 with eta0 adjoined, in the generated swap-fixed quotient | `symmetric_ring_Qsqrt13_level2.m` | CI |
+| D=13 symmetric ring | van der Geer-Zagier Theorem 7, geometric swap and exact Hilbert series | `symmetric_ring_Qsqrt13.m` | CI |
 | D=17 | Q(sqrt 17) canonical ring vs even, trivial-multiplier subring of Mayer's literal Thm 6.5.1 presentation, deterministic witness maps | `canonical_ring_Qsqrt17.m` | CI |
 | D=17 | Q(sqrt 17) symmetric even ring vs Hermann: abstract presentation and exact inclusion into the swap-fixed subring of the stored ring | `symmetric_ring_Qsqrt17.m` | CI |
 | Elkies-Kumar, D=5 | Q(sqrt 5) level 1 vs Elkies-Kumar's Y_-(5): function fields isomorphic over Q, Siegel pullbacks give their Igusa-Clebsch map | `slow/elkies_kumar_D5.m` | nightly |
@@ -85,5 +86,6 @@ The canonical-ring examples cover level 1 for D=5, 8, 13 and 17 and levels (2) a
 For D=17, the abstract presentation is certified; its Fourier normalization remains unresolved.
 
     % Verified in examples/symmetric_ring_Qsqrt13_level2.m (Theorem 9 with eta0 adjoined; full generation remains conditional on the quotient being a domain).
+    % Verified in examples/symmetric_ring_Qsqrt13.m (van der Geer and Zagier, Theorem 7, for the level-one symmetric ring).
 
     % Verified in examples/symmetric_rings_Nagaoka_D5_D8.m (Nagaoka's normalized generators, with integral coefficients checked at precision 80).
