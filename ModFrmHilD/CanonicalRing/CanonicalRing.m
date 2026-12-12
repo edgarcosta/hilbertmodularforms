@@ -1146,6 +1146,298 @@ See also ConstructGeneratorsAndRelations, HilbertModularVariety}
 end intrinsic;
 
 
+DomainProofFormat := recformat<
+  Ideal, Status, Method, Steps, Parameters, Point, LinearForm,
+  CharacteristicPolynomial
+>;
+
+function sparse_graded_domain_parameters(I, budget)
+  R := Generic(I);
+  d := Dimension(I);
+  if d le 0 then
+    return [R | ];
+  end if;
+  weights := Sort(Setseq({WeightedDegree(R.i) : i in [1..Rank(R)]}));
+  weightIndices := [[i : i in [1..Rank(R)] | WeightedDegree(R.i) eq w] : w in weights];
+  H := HilbertSeries(I);
+  t := Parent(H).1;
+  patterns := [];
+  indices := [1 : i in [1..d]];
+  while true do
+    degrees := [weights[i] : i in indices];
+    // A finite parameter quotient makes H times these factors a polynomial.
+    if Degree(Denominator(H * &*[1 - t^w : w in degrees])) eq 0 then
+      Append(~patterns, <&*degrees, indices>);
+    end if;
+    j := d;
+    while j gt 0 and indices[j] eq #weights do
+      j -:= 1;
+    end while;
+    if j eq 0 then
+      break;
+    end if;
+    next := indices[j] + 1;
+    for k in [j..d] do
+      indices[k] := next;
+    end for;
+  end while;
+  Sort(~patterns);
+  checked := 0;
+  for phase in [1..2] do
+    pools := [* *];
+    for inds in weightIndices do
+      pool := [[i] : i in inds];
+      if phase eq 2 then
+        for size in [2..#inds] do
+          pool cat:= Sort([Sort(Setseq(s)) : s in Subsets(Seqset(inds), size)]);
+        end for;
+      end if;
+      Append(~pools, pool);
+    end for;
+    for p in patterns do
+      indices := [1];
+      while #indices gt 0 do
+        j := #indices;
+        if indices[j] gt #pools[p[2][j]] then
+          Prune(~indices);
+          if #indices gt 0 then
+            indices[#indices] +:= 1;
+          end if;
+        elif j lt d then
+          Append(~indices, p[2][j] eq p[2][j + 1] select indices[j] + 1 else 1);
+        else
+          supports := [pools[p[2][k]][indices[k]] : k in [1..d]];
+          indices[d] +:= 1;
+          if phase eq 2 and &and[#s eq 1 : s in supports] then
+            continue;
+          end if;
+          mat := Matrix(Rationals(),
+              [[j in s select 1 else 0 : j in [1..Rank(R)]] : s in supports]);
+          if Rank(mat) lt d then
+            continue;
+          end if;
+          fs := [R | &+[R.i : i in s] : s in supports];
+          if checked ge budget then
+            return [R | ];
+          end if;
+          checked +:= 1;
+          // Partial dimension checks can cost much more than a finite quotient.
+          if Dimension(I + ideal<R | fs>) eq 0 then
+            return fs;
+          end if;
+        end if;
+      end while;
+    end for;
+  end for;
+  return [R | ];
+end function;
+
+function GradedDomainParameters(I, attempts)
+  sparse := sparse_graded_domain_parameters(I, 64*attempts);
+  if #sparse gt 0 then
+    return sparse;
+  end if;
+  R := Generic(I);
+  fs := [R | ];
+  J := I;
+  d := Dimension(I);
+  weights := Sort(Setseq({WeightedDegree(R.i) : i in [1..Rank(R)]}));
+  for degree in weights do
+    mons := MonomialsOfWeightedDegree(R, degree);
+    for trial in [1..attempts] do
+      f := &+[Random(-3,3)*m : m in mons];
+      K := J + ideal<R | f>;
+      if Dimension(K) eq Dimension(J)-1 then
+        Append(~fs, f);
+        J := K;
+        if #fs eq d then
+          return fs;
+        end if;
+      end if;
+    end for;
+  end for;
+
+  // Greedy low-weight choices can prevent completion. Restart with whole
+  // systems, allowing different weights and repeated weights among d parameters.
+  if d le 0 or attempts eq 0 then
+    return [R | ];
+  end if;
+  patterns := [Sort([((i-1) mod #weights)+1 : i in [1..d]])];
+  indices := [1 : i in [1..d]];
+  while #patterns lt #weights do
+    if #Seqset(indices) gt 1 and indices notin patterns then
+      Append(~patterns, indices);
+    end if;
+    j := d;
+    while j gt 0 and indices[j] eq #weights do
+      j -:= 1;
+    end while;
+    if j eq 0 then
+      break;
+    end if;
+    next := indices[j]+1;
+    for k in [j..d] do
+      indices[k] := next;
+    end for;
+  end while;
+  monomials := [MonomialsOfWeightedDegree(R, degree) : degree in weights];
+  for pattern in patterns do
+    for trial in [1..attempts] do
+      fs := [R | &+[Random(-3,3)*m : m in monomials[i]] : i in pattern];
+      if Dimension(I + ideal<R | fs>) eq 0 then
+        return fs;
+      end if;
+    end for;
+  end for;
+  return [R | ];
+end function;
+
+intrinsic CertifyGradedDomain(I::RngMPol
+    : Parameters := [], ParameterAttempts := 4, SpecializationAttempts := 4,
+      PrimeTimeLimit := 30) -> BoolElt, Rec
+{Prove that a positive graded Q-algebra R/I is a domain. Return a boolean and
+an exact proof record tied to I, with Status "domain proved", "not a domain", or
+"domain unproved". Try factorization, complete intersection normality, and a
+Cohen-Macaulay specialization, then IsPrime in a separate Magma process with a
+PrimeTimeLimit in seconds (zero skips it). Parameters may supply a homogeneous
+system of parameters. With ParameterAttempts positive, first try distinct
+generators, then nonempty sums of generators of the same weight, filling the dimension.
+Test at most 64*ParameterAttempts sparse quotients. If none is finite within this
+budget, try ParameterAttempts choices per variable weight,
+then at most ParameterAttempts times the number of distinct weights whole systems.
+These cycle through distinct weights to fill the dimension, followed by other
+weight multisets of that length.
+The record stores each attempted criterion and its evidence.}
+  R := Generic(I);
+  require BaseRing(R) cmpeq Rationals() : "Expected a polynomial ring over Q";
+  require &and[WeightedDegree(R.i) gt 0 : i in [1..Rank(R)]] and IsHomogeneous(I) :
+    "Expected a positive graded homogeneous ideal";
+  require Type(ParameterAttempts) eq RngIntElt and ParameterAttempts ge 0 and
+      Type(SpecializationAttempts) eq RngIntElt and SpecializationAttempts ge 0 and
+      Type(PrimeTimeLimit) eq RngIntElt and PrimeTimeLimit ge 0 :
+    "Expected nonnegative attempt counts and an integer time limit";
+  proof := rec<DomainProofFormat | Ideal := I, Status := "domain unproved",
+      Method := "", Steps := [* *], Parameters := [R | ], Point := []>;
+  if 1 in I then
+    proof`Status := "not a domain";
+    Append(~proof`Steps, <"proper ideal", "failed", 1>);
+    return false, proof;
+  end if;
+  rels := MinimalBasis(Scheme(AffineSpace(R), Basis(I)));
+  if #rels eq 0 then
+    proof`Status := "domain proved";
+    proof`Method := "polynomial ring";
+    Append(~proof`Steps, <"polynomial ring", "proved", 0>);
+    return true, proof;
+  end if;
+  if #rels eq 1 then
+    factors := Factorization(rels[1]);
+    proved := #factors eq 1 and factors[1][2] eq 1;
+    proof`Status := proved select "domain proved" else "not a domain";
+    proof`Method := "hypersurface factorization";
+    Append(~proof`Steps, <proof`Method, proof`Status, factors>);
+    return proved, proof;
+  end if;
+  Append(~proof`Steps, <"hypersurface factorization", "not applicable", #rels>);
+
+  d := Dimension(I);
+  c := Rank(R)-d;
+  if #rels eq c then
+    J := JacobianMatrix(rels);
+    singular := I + ideal<R | Minors(J,c)>;
+    sdim := Dimension(singular);
+    Append(~proof`Steps, <"complete intersection normality", "singular locus dimension", sdim>);
+    // A complete intersection is S2. R1 gives normality, and positive grading
+    // with degree-zero part Q makes a normal ring connected, hence a domain.
+    if sdim le d-2 then
+      proof`Status := "domain proved";
+      proof`Method := "complete intersection normality";
+      return true, proof;
+    end if;
+  else
+    Append(~proof`Steps, <"complete intersection normality", "not applicable", <#rels,c>>);
+  end if;
+
+  fs := [R | f : f in Parameters];
+  require #fs eq 0 or (#fs eq d and &and[f ne 0 and IsHomogeneous(f) and
+      WeightedDegree(f) gt 0 : f in fs]) : "Expected a homogeneous system of parameters";
+  if #fs eq 0 and ParameterAttempts gt 0 then
+    fs := GradedDomainParameters(I, ParameterAttempts);
+  end if;
+  proof`Parameters := fs;
+  if #fs eq d and d gt 0 then
+    J := I + ideal<R | fs>;
+    finite := Dimension(J) eq 0;
+    Append(~proof`Steps, <"homogeneous parameters", "finite quotient", finite>);
+    if finite then
+      H := HilbertSeries(I);
+      t := Parent(H).1;
+      target := H * &*[1-t^WeightedDegree(f) : f in fs];
+      HJ := HilbertSeries(J);
+      cm := HJ eq target;
+      Append(~proof`Steps, <"Cohen-Macaulay Hilbert series", "identity", <HJ,target,cm>>);
+      if cm then
+        r := Dimension(quo<R | J>);
+        for trial in [1..SpecializationAttempts] do
+          point := [Rationals() | Random(1,7) : f in fs];
+          fiber := quo<R | I + ideal<R | [fs[i]-point[i] : i in [1..d]]>>;
+          if not HasFiniteDimension(fiber) or Dimension(fiber) ne r then
+            Append(~proof`Steps, <"specialization", "fiber rank mismatch", point>);
+            continue;
+          end if;
+          y := &+[Random(-3,3)*R.i : i in [1..Rank(R)]];
+          chi := CharacteristicPolynomial(RepresentationMatrix(fiber!y));
+          irreducible := IsIrreducible(chi);
+          Append(~proof`Steps, <"specialization", "irreducible characteristic polynomial",
+              <point,y,chi,irreducible>>);
+          // The Hilbert-series identity makes A free over Q[fs]. A monic
+          // generic factorization would specialize to a factorization of chi.
+          if irreducible then
+            proof`Status := "domain proved";
+            proof`Method := "Cohen-Macaulay specialization";
+            proof`Point := point;
+            proof`LinearForm := y;
+            proof`CharacteristicPolynomial := chi;
+            return true, proof;
+          end if;
+        end for;
+      end if;
+    end if;
+  else
+    Append(~proof`Steps, <"homogeneous parameters", "not found", ParameterAttempts>);
+  end if;
+
+  if PrimeTimeLimit eq 0 then
+    Append(~proof`Steps, <"IsPrime", "budget exhausted", PrimeTimeLimit>);
+    return false, proof;
+  end if;
+  // Alarm terminates its process. Keep it in a child so expiry cannot kill
+  // the caller or turn an unfinished primality computation into a certificate.
+  // Magma's launcher exports MAGMA_CMD, so the child need not be on PATH.
+  input := Sprintf("Alarm(%o); SetNthreads(1); R<[x]> := %m; I := ideal<R | %m>;\n",
+      PrimeTimeLimit, R, rels);
+  input cat:= "if IsPrime(I) then print \"HMF_DOMAIN_PRIME\"; else print \"HMF_DOMAIN_COMPOSITE\"; end if; quit;\n";
+  try
+    output := Split(Pipe("\"${MAGMA_CMD:-magma}\" -b", input), "\n");
+  catch e
+    output := [Sprint(e)];
+  end try;
+  if "HMF_DOMAIN_PRIME" in output then
+    proof`Status := "domain proved";
+    proof`Method := "IsPrime";
+    Append(~proof`Steps, <"IsPrime", "proved", PrimeTimeLimit>);
+    return true, proof;
+  elif "HMF_DOMAIN_COMPOSITE" in output then
+    proof`Status := "not a domain";
+    proof`Method := "IsPrime";
+    Append(~proof`Steps, <"IsPrime", "not a domain", PrimeTimeLimit>);
+  else
+    Append(~proof`Steps, <"IsPrime", "no result within budget", <PrimeTimeLimit,output>>);
+  end if;
+  return false, proof;
+end intrinsic;
+
+
 intrinsic HilbertModularVariety(F::FldNum, N::RngOrdIdl
     : MaxB := 100, Alg := "Standard",
       NumberOfTraceForms := 0,
@@ -1157,9 +1449,11 @@ intrinsic HilbertModularVariety(F::FldNum, N::RngOrdIdl
       ComputeNewGenerators := true,
       Precision := 100,
       PrecomputedGens := AssociativeArray(),
-      IdealClassesSupport := false) -> Assoc, SeqEnum, BoolElt
+      IdealClassesSupport := false,
+      DomainPrimeTimeLimit := 30) -> Assoc, SeqEnum, BoolElt, SeqEnum
 {An associative array of component presentations for level N over the totally
-real field F, corresponding schemes and an algebraic-independence certification flag.
+real field F, corresponding schemes, a certification flag, and per-component domain proofs.
+Certification requires algebraic independence, agreement with the Hilbert series from the dimension formula, and an exact domain proof for every component.
 Presentations are keyed by component ideal and contain generator, relation
 and monomial arrays indexed by parallel weight.
 MaxB (default 100) bounds the search and certification weights, with an error
@@ -1177,8 +1471,12 @@ Precision (default 100) is the minimum expansion precision when GeneratorWeight 
 PrecomputedGens (default AssociativeArray()) supplies complete generator lists indexed by weight.
 IdealClassesSupport (default false) restricts presentations to the listed components;
 false includes all narrow ideal classes, and strict subsets require F real quadratic.
-See also ConstructGeneratorsAndRelations, ApproximateGradedRing}
+DomainPrimeTimeLimit (default 30) bounds each fallback IsPrime call in seconds; zero skips it.
+See also ConstructGeneratorsAndRelations, ApproximateGradedRing, CertifyGradedDomain}
 
+
+  require Type(DomainPrimeTimeLimit) eq RngIntElt and DomainPrimeTimeLimit ge 0 :
+    "Expected a nonnegative integer DomainPrimeTimeLimit";
   n := Degree(F);
   ZF := Integers(F);
 
@@ -1207,7 +1505,7 @@ See also ConstructGeneratorsAndRelations, ApproximateGradedRing}
       comp_data[bb] := dict;
       Append(~schemes, MakeScheme(dict[1], dict[2]));
     end for;
-    return comp_data, schemes, false;
+    return comp_data, schemes, false, [];
   end if;
 
   // PHASE 1: Find B_0 where Hilbert series matches
@@ -1264,6 +1562,8 @@ See also ConstructGeneratorsAndRelations, ApproximateGradedRing}
     Append(~schemes, S);
   end for;
 
+  domain_proofs := [];
+
   // PHASE 2: Certify via algebraic independence (Jacobian check)
   for B := B_0 to MaxB by 2 do
     vprintf HilbertModularForms : "HilbertModularVariety Phase 2: B = %o\n", B;
@@ -1288,6 +1588,7 @@ See also ConstructGeneratorsAndRelations, ApproximateGradedRing}
       end for;
     end if;
 
+    domain_proofs := [];
     all_certified := true;
     for bb in comps do
       if not CertifyAlgIndependent(comp_data[bb][1], comp_data[bb][2], n + 1
@@ -1299,13 +1600,36 @@ See also ConstructGeneratorsAndRelations, ApproximateGradedRing}
     end for;
 
     if all_certified then
+      sane, H_trace, H_test := HilbertSeriesSanityCheck(M, N, schemes
+          : IdealClassesSupport := comps);
+      if not sane then
+        vprintf HilbertModularForms : "HilbertModularVariety Phase 2: HS mismatch at B = %o\n", B;
+        vprintf HilbertModularForms : "  dimension formula: %o\n", H_trace;
+        vprintf HilbertModularForms : "  computed:          %o\n", H_test;
+        continue;
+      end if;
+
+      domain_proofs := [];
+      for S in schemes do
+        proved, proof := CertifyGradedDomain(Ideal(S) : PrimeTimeLimit := DomainPrimeTimeLimit);
+        Append(~domain_proofs, proof);
+        vprintf HilbertModularForms : "HilbertModularVariety: %o (%o) at B = %o\n",
+            proof`Status, proof`Method, B;
+        all_certified and:= proved;
+      end for;
+      if exists{p : p in domain_proofs | p`Status eq "domain unproved"} then
+        return comp_data, schemes, false, domain_proofs;
+      end if;
+    end if;
+
+    if all_certified then
       vprintf HilbertModularForms : "HilbertModularVariety Phase 2 complete: certified at B = %o\n", B;
-      return comp_data, schemes, true;
+      return comp_data, schemes, true, domain_proofs;
     end if;
   end for;
 
-  vprintf HilbertModularForms : "HilbertModularVariety: could not certify algebraic independence up to MaxB = %o\n", MaxB;
-  return comp_data, schemes, false;
+  vprintf HilbertModularForms : "HilbertModularVariety: could not certify the presentation up to MaxB = %o\n", MaxB;
+  return comp_data, schemes, false, domain_proofs;
 end intrinsic;
 
 
