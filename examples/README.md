@@ -23,6 +23,7 @@ fail the row-sum assertion in `precompute_tps` (`ModFrmHil/precompute.m`).
 | D=8 | Q(sqrt 8) canonical ring vs Hirzebruch double cover (rational sign c^2 = -C), deterministic witness map | `canonical_ring_Qsqrt2.m` | CI |
 | D=8 | Q(sqrt 2) symmetric even ring vs Hammond: free on weights 2, 4, 6, equal to the swap-fixed subring of the stored ring | `symmetric_ring_Qsqrt2.m` | CI |
 | D=8, Gamma0(p2) | Q(sqrt 2) canonical ring vs the even Gamma0(p2) invariants of van der Geer's level-(2) ring, deterministic witness map | `canonical_ring_Qsqrt2_gamma0_p2.m` | CI |
+| D=5 and D=8 integral generators | Nagaoka's normalized symmetric generators, coefficient dictionaries and diagonal restrictions | `symmetric_rings_Nagaoka_D5_D8.m` | CI |
 | D=13 | Q(sqrt 13) canonical ring vs van der Geer-Zagier, deterministic witness map | `canonical_ring_Qsqrt13.m` | CI |
 | D=13 level (2) | van der Geer-Zagier Theorem 9 with eta0 adjoined, in the generated swap-fixed quotient | `symmetric_ring_Qsqrt13_level2.m` | CI |
 | D=17 | Q(sqrt 17) canonical ring vs even, trivial-multiplier subring of Mayer's literal Thm 6.5.1 presentation, deterministic witness maps | `canonical_ring_Qsqrt17.m` | CI |
@@ -84,3 +85,5 @@ The canonical-ring examples cover level 1 for D=5, 8, 13 and 17 and levels (2) a
 For D=17, the abstract presentation is certified; its Fourier normalization remains unresolved.
 
     % Verified in examples/symmetric_ring_Qsqrt13_level2.m (Theorem 9 with eta0 adjoined; full generation remains conditional on the quotient being a domain).
+
+    % Verified in examples/symmetric_rings_Nagaoka_D5_D8.m (Nagaoka's normalized generators, with integral coefficients checked at precision 80).
