@@ -63,26 +63,6 @@ end intrinsic;
 
 
 
-// // FIXME documentation string
-// intrinsic SiegelEisensteinPullback(M::ModFrmHilDGRng, Weight::RngIntElt) -> Any
-// {Does Something}
-//   F := BaseField(M);
-//   ZF:=Integers(F);
-//   coeffs := AssociativeArray();
-//   Clplus, mp:=NarrowClassGroup(F);
-//   //h:=ClassNumber(F);
-//   bb:=mp(Different(ZF)@@mp);
-//   repcoeffs := AssociativeArray();
-//   elts := ShintaniReps(M)[bb];
-//   print(elts);
-//   for j := 1 to #elts do
-//     print(Norm(elts[j]));
-//     repcoeffs[ShintaniRepresentativeToIdeal(M, bb, ZF!elts[j])]:=Coeff(ZF!elts[j],Weight);
-//   end for;
-//   coeffs[bb]:=repcoeffs;
-//   A := HMF(HMFSpace(M, [ Weight : i in [1..Degree(F)]]), CompleteCoeffsZeros(M, coeffs));
-//   return A;
-// end intrinsic;
 
 intrinsic SiegelEisensteinPullback(M::ModFrmHilDGRng, k::SeqEnum[RngIntElt]) -> Any
 {Returns the pullback of the Siegel Eisenstein series of a given weight}
