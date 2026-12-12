@@ -132,6 +132,11 @@ jobs:
     needs: has_access
     if: needs.has_access.outputs.has_access == 'true'
     steps:
+      - uses: actions/checkout@v2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          allow-unsafe-pr-checkout: true
+
       - name: Cache magma
         uses: actions/cache@v3
         id: magmacache
@@ -160,6 +165,10 @@ jobs:
           sudo ip link add dumdum type dummy
           sudo ifconfig dumdum hw ether `./magma/magma -d | grep "Valid MAC addresses" -A1 | tail -n1`
           echo | ./magma/magma
+
+      - name: Check local test selection
+        shell: bash
+        run: PATH="$GITHUB_WORKSPACE/magma:$PATH" sh scripts/test_test_selection.sh
 
   printjob:
     name: print event
