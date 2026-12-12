@@ -17,6 +17,7 @@ fail the row-sum assertion in `precompute_tps` (`ModFrmHil/precompute.m`).
 | Hilbert modular threefolds | cyclic cubic relation hunt at precisions 450 and 700: unconditional relation-freeness of the 7-generator model through degree 26, phantom-kernel table (spurious relations at the truncation frontier at every precision), free-count vs dimension table through degree 40 | `slow/_cyclic_cubic_threefold_certify.m` | skipped |
 | Hilbert modular threefolds | D=49 level (2) weight 4 defect-to-q-expansion bridge, both cusps: full four-row vanishing matrix via the Fricke involution, rank 4, surviving dimension 2, witnessing the arXiv:2501.15719 positive Kodaira-dimension row | `d49_level2_defect_bridge.m` | CI |
 | D=5 | Q(sqrt 5) canonical ring vs Gundlach/Hirzebruch, deterministic witness map | `canonical_ring_Qsqrt5.m` | CI |
+| D=5 | Q(sqrt 5) symmetric even ring vs Gundlach and Hammond: free on weights 2, 6, 10, equal to the swap-fixed subring of the stored ring | `symmetric_ring_Qsqrt5.m` | CI |
 | D=5, level (2) | Q(sqrt 5) canonical ring vs A4 invariants of Hirzebruch's principal-level ring, deterministic witness map | `canonical_ring_Qsqrt5_level2.m` | CI |
 | D=5, level (sqrt5) | Q(sqrt 5) canonical ring vs even D5 invariants of Hirzebruch's principal-level ring (c^2 = 5*C), deterministic witness map | `canonical_ring_Qsqrt5_level_sqrt5.m` | CI |
 | D=8 | Q(sqrt 8) canonical ring vs Hirzebruch double cover (rational sign c^2 = -C), deterministic witness map | `canonical_ring_Qsqrt2.m` | CI |
@@ -67,6 +68,7 @@ over Q to the literature equations, via a stored witness map in
 `Verification/LiteratureEquations/` checked deterministically by `VerifyGradedIsomorphism`):
 
     % Verified in examples/canonical_ring_Qsqrt5.m  (our canonical ring is graded-isomorphic over Q to Hirzebruch's, via a stored witness map).
+    % Verified in examples/symmetric_ring_Qsqrt5.m  (D=5 symmetric even ring; Gundlach and Hammond, as the swap-fixed subring of our ring).
     % Verified in examples/canonical_ring_Qsqrt5_level2.m (level (2); A4 invariants of Hirzebruch's Gamma(2) ring).
     % Verified in examples/canonical_ring_Qsqrt5_level_sqrt5.m (level (sqrt5); even D5 invariants of Hirzebruch's Gamma(sqrt5) ring, c^2 = 5*C).
     % Verified in examples/canonical_ring_Qsqrt2.m  (D=8; Hirzebruch's double cover, rational sign c^2 = -C).
