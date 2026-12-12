@@ -9,7 +9,7 @@ MAKEFLAGS += -j$(shell nproc 2> /dev/null || printf 1)
 all: check
 
 clean:
-	rm Precomputations/*
+	rm -f Precomputations/*
 
 check/%.m: Tests/%.m | check-no-dups
 	@magma -b filename:=$< exitsignal:='' run_tests.m
