@@ -170,16 +170,6 @@ jobs:
         shell: bash
         run: PATH="$GITHUB_WORKSPACE/magma:$PATH" sh scripts/test_test_selection.sh
 
-  printjob:
-    name: print event
-    runs-on: ubuntu-latest
-    if: false
-    steps:
-      - name: dump github context
-        env:
-          github_context: ${{ tojson(github) }}
-        run: |
-          echo "$github_context"
 
 
 
