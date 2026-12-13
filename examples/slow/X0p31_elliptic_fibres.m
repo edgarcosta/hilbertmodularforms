@@ -29,7 +29,8 @@
 // 72 > 49 = deg N + deg D + 1 points -- a polynomial identity in Q(t), with no
 // height or reduction hypothesis.  Cf. examples/X0p31_plurigenera.m (fast: exact
 // P_1, P_2 and the conic pencil; m = 2 conditional) and the mod-p version in
-// WorkInProgress/.
+// The [mod-p version](https://github.com/edgarcosta/hilbertmodularforms/blob/
+// 7e4f2be43b04cd410a79343341d7207136e245d7/%57orkInProgress/elliptic_fibers_X0p31_Qsqrt5.m) uses point counts and CRT.
 //
 // Written flat (no procedure wrapper): the runner evaluates this file in `eval`.
 

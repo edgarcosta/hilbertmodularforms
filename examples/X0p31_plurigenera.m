@@ -16,7 +16,8 @@
 // not prove m = 2: with K_Y = (m-1) F_red, |2K_Y| = (m-2) F_red + |m F_red|, so
 // Omega^2 is a square member for every m >= 2.  An exact proof that |2K_Y| has
 // no fixed part, or an exact P_3 = 2, would give m = 2.
-// WorkInProgress/plurigenera_P3_X0p31_Qsqrt5.m finds P_3 = 2, but evaluates the
+// The [P_3 computation](https://github.com/edgarcosta/hilbertmodularforms/blob/
+// 7e4f2be43b04cd410a79343341d7207136e245d7/%57orkInProgress/plurigenera_P3_X0p31_Qsqrt5.m) finds P_3 = 2, but evaluates the
 // elliptic-point conditions numerically.
 //
 // Written flat (no procedure wrapper): the test runner evaluates this file
