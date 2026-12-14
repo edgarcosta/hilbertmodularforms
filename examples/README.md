@@ -50,7 +50,7 @@ fail the row-sum assertion in `precompute_tps` (`ModFrmHil/precompute.m`).
 
 The prime `p31` above 31 (norm 31, LMFDB `31.2`). The minimal smooth model `Y`
 has the numerical invariants of a K3 (`chi=2`, `p_g=1`, `q=0`, `K^2=0`, `e=24`)
-yet `kappa(Y)=1`. See the accompanying note `WorkInProgress/X0p31_Qsqrt5.tex`.
+yet `kappa(Y)=1`. See the [accompanying note](https://github.com/edgarcosta/hilbertmodularforms/blob/7e4f2be43b04cd410a79343341d7207136e245d7/%57orkInProgress/X0p31_Qsqrt5.tex).
 
 | Result | File | Status |
 |---|---|---|
