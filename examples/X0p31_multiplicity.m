@@ -1,31 +1,46 @@
 // Worked example: the multiple fibre of X_0(p31) over Q(sqrt 5) has
 // multiplicity m = 2, so P_3 = 2 and P_n = 1 + floor(n/2).
 //
-// p31 is the prime above 31 of norm 31; Y is the minimal resolution of the
-// Baily-Borel model and Y_min its minimal model.  X0p31_plurigenera.m proves
-// exactly that p_g = 1, P_2 = 2, kappa = 1, and that |2K_Y| is the pencil
-// spanned by Omega^2 and Psi below (Omega spans S_2).  With chi = 2, q = 0 and
-// base P^1, the canonical bundle formula gives K_min = (m-1) F_0 for a single
-// multiple fibre m F_0, and P_n = 1 + floor(n(m-1)/m).
+// Setting.  p31 is the prime above 31 of norm 31, Gamma = Gamma_0(p31), and Y
+// is the minimal resolution of the Baily-Borel compactification X.  From the
+// note WorkInProgress/X0p31_Qsqrt5.tex: chi = 2, q = 0, K_Y^2 = 0 (van der
+// Geer's formulas), and |2K_Y| is cut out by weight-4 cusp forms with cusp
+// conditions only (Lemma lem:toric).  X0p31_plurigenera.m computes p_g = 1,
+// P_2 = 2 and the pencil |2K_Y| = <Omega^2, Psi> below (Omega spans S_2); with
+// chi = 2 and q = 0 this gives kappa = 1.  Since K^2 = 0 on a minimal surface
+// with kappa = 1 and every blow-up lowers K^2, Y itself is minimal, and its
+// Iitaka fibration f : Y -> P^1 is relatively minimal.
 //
-// Argument.  Put s = Psi / Omega^2.  The member Omega^2 of |2K_Y| is
-// pi^*((m-2) F_0 + m F_0) plus the fixed part, and Psi is pi^*((m-2) F_0 + F_1)
-// plus the same fixed part, for a fibre F_1 disjoint from F_0.  So the polar
-// divisor of s is exactly m * pi^*(F_0): every pole multiplicity of s is a
-// multiple of m.  The diagonal tau -> (tau, tau) gives a morphism
-// X_0(31) -> Y, and the pullback of s is Phi = psi / omega^2, where omega and
-// psi are the diagonal restrictions of Omega and Psi (classical forms of weight
-// 4 and 8 on Gamma_0(31)).  Pulling back a divisor m D gives m times a divisor,
-// so every pole order of Phi on X_0(31) is a multiple of m.
+// One multiple fibre.  For an elliptic fibration over P^1 with chi = 2 and
+// multiple fibres m_i F_i, K_Y ~ sum (m_i - 1) F_i and
+// P_n = 1 + sum floor(n(m_i-1)/m_i).  So P_2 = 1 + #{i}, and P_2 = 2 leaves
+// exactly one multiple fibre m F_0, with m >= 2.  As p_g = 1,
+// div(Omega) = (m-1) F_0.
 //
-// Below, Phi has a single pole, of order 2, at one place of degree 4.  Hence
-// m | 2, so m = 2 (m >= 2 because P_2 = 2 forces one multiple fibre).
+// Argument.  Since h^0(2K_Y) = 2 = h^0(m F_0), |2K_Y| = (m-2) F_0 + |m F_0|:
+// Omega^2 is (m-2) F_0 + m F_0, and Psi is (m-2) F_0 + Y_1 for a fibre Y_1
+// disjoint from F_0.  So s = Psi / Omega^2 has divisor Y_1 - m F_0, and its
+// polar divisor is m F_0.
+// The diagonal tau -> (tau, tau) is equivariant for SL_2(Z) in SL_2(O_F), and
+// SL_2(Z) meets Gamma in Gamma_0(31) (the lower-left entry lies in p31 cap Z =
+// 31 Z).  So it induces X_0(31) -> X, which lifts to a morphism
+// iota : X_0(31) -> Y because X_0(31) is a smooth curve and Y -> X is proper
+// and birational.  The restrictions omega and psi of Omega and Psi are
+// classical forms of weight 4 and 8 on Gamma_0(31), both nonzero, so the image
+// of iota is not in the support of div(s), and iota^* s = Phi = psi / omega^2.
+// Because Y_1 and F_0 are disjoint, the polar divisor of Phi is
+// m * iota^*(F_0): every pole order of Phi, at every point of X_0(31) over
+// Qbar, is a multiple of m.
+//
+// Below, Phi has poles at one place of degree 4 over Q, that is 4 conjugate
+// points, each of order 2.  Hence m | 2, so m = 2.  The test is not vacuous:
+// if m >= 3, every pole order would be a multiple of m >= 3.
 //
 // Everything is exact.  The restrictions are pinned in M_4(Gamma_0(31)) by the
-// Sturm bound.  Phi is identified in the function field of X_0(31) by a
-// q-expansion identity at the cusp infinity, which is proved by a pole count:
-// a modular function whose expansion vanishes to order larger than its number
-// of poles is zero.
+// Sturm bound 4 * [SL_2(Z) : Gamma_0(31)] / 12 = 32/3.  Phi is identified in
+// the function field of X_0(31) by a q-expansion identity at the cusp
+// infinity, proved by a pole count: a modular function whose expansion
+// vanishes to order larger than its number of poles is zero.
 //
 // Written flat (no procedure wrapper): the test runner evaluates this file
 // inside an `eval`.
@@ -47,7 +62,7 @@ ordval := function(nu)
   return best;
 end function;
 
-// precision 200 covers the diagonal restriction through q^12 (> Sturm bound 11)
+// precision 200 covers the diagonal restriction through q^12 (Sturm bound 32/3)
 M  := GradedRingOfHMFs(F, 200);
 M2 := HMFSpace(M, p31, [2,2]);
 ybasis := EisensteinBasis(M2) cat CuspFormBasis(M2);   // y1, y2 Eisenstein; y3 = Omega
@@ -81,6 +96,9 @@ assert pencil eq Matrix(F, [[1, -962, 3600, 961, 111600, 0], [0, 0, 0, 0, 0, 1]]
 psic := [Rationals()!pencil[1][i] : i in [1..6]];
 
 // ---- restrict y1, y2, y3 to the diagonal; pin them in M_4(Gamma_0(31)) ----
+// Each restriction lies in M_4(Gamma_0(31)) a priori.  Agreement through q^11
+// determines it; the 13 coefficients against dim M_4 = 9 also give 4
+// consistency checks on RestrictionToDiagonal.
 Q := Rationals();
 P := 600;
 R<q> := PowerSeriesRing(Q, P);
@@ -99,8 +117,10 @@ psi := &+[psic[k]*r[idx[k][1]]*r[idx[k][2]] : k in [1..6]];
 assert om ne 0 and psi ne 0;
 
 // ---- X_0(31) as y^2 = f(x), from a basis h1, h2 of S_2(Gamma_0(31)) ----
-// x = h1/h2 and y = q dx/dq / h2.  Pole counts of these modular functions (as
-// quotients by a form of weight k, at most k*32/12 poles): x <= 5, y <= 16.
+// x = h1/h2 and y = q dx/dq / h2 = (h2 q dh1/dq - h1 q dh2/dq) / h2^3.  The
+// numerator of y is the Rankin-Cohen bracket of h2 and h1, a holomorphic form
+// of weight 6.  A quotient of holomorphic forms with denominator of weight k
+// has at most k*32/12 poles, so x has at most 5 poles and y at most 16.
 S2c := CuspForms(Gamma0(31), 2);
 assert Dimension(S2c) eq 2;                              // genus 2: x has degree 2
 h := [qExpansion(b, P) : b in Basis(S2c)];
@@ -118,7 +138,10 @@ assert fX eq X^6 - 8*X^5 + 6*X^4 + 18*X^3 - 11*X^2 - 14*X - 3;
 // y^2 - f(x) has at most 2*16 + 6*5 = 62 poles
 assert Valuation(y^2 - Evaluate(fX, x)) gt 62;
 C := HyperellipticCurve(fX);
-assert Genus(C) eq 2;                                     // so X_0(31) -> C is an isomorphism
+// x is nonconstant and y^2 = f(x) holds exactly, so (x, y) maps X_0(31) onto
+// C.  Both curves have genus 2, so Riemann-Hurwitz (2 = d*2 + R) gives d = 1:
+// the map is an isomorphism.
+assert Genus(C) eq 2;
 
 // ---- Phi = psi / omega^2 in the function field: Phi * D(x) = A0(x) + A1(x) y ----
 // Phi has at most 2 * 4*32/12 < 22 poles.
@@ -140,7 +163,8 @@ for d in [0..12] do
 end for;
 assert found;
 G := Evaluate(D, x)*Phi - Evaluate(A0, x) - Evaluate(A1, x)*y;
-polebound := 22 + 5*Degree(D) + Max(5*Degree(A0), 5*Degree(A1) + 16);
+// the number of poles of a sum is at most the sum of the numbers of poles
+polebound := (22 + 5*Degree(D)) + 5*Degree(A0) + (5*Degree(A1) + 16);
 assert Valuation(G) gt polebound;                         // so G = 0 exactly
 
 FF := FunctionField(C);
@@ -151,9 +175,10 @@ zeros := [<Degree(pr[1]),  pr[2]> : pr in dec | pr[2] gt 0];
 printf "Phi = psi/omega^2 on X_0(31): poles (place degree, order) %o, zeros %o\n", poles, zeros;
 assert poles eq [<4, 2>] and zeros eq [<8, 1>];
 
-// ---- conclusion ----
-m := GCD([pl[2] : pl in poles]);       // m divides this gcd, and m >= 2
-assert m eq 2;
+// ---- conclusion: m divides every pole order, and m >= 2 ----
+g := GCD([pl[2] : pl in poles]);
+assert g eq 2;
+m := 2;
 P3 := 1 + (3*(m-1)) div m;
 assert P3 eq 2;
 printf "the multiple fibre has multiplicity m = %o, so P_3 = %o and P_n = 1 + floor(n/2).\n", m, P3;
