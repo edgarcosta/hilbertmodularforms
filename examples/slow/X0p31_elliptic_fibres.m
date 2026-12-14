@@ -1,7 +1,7 @@
 // Worked example (SLOW): the singular-fibre configuration of the
 // elliptic fibration on X_0(p31) over Q(sqrt 5).  The I_n fibres are proved
-// UNCONDITIONALLY over Q; the multiplicity m = 2 of the multiple fibre is not
-// (see examples/X0p31_plurigenera.m).
+// UNCONDITIONALLY over Q; the multiplicity m = 2 of the multiple fibre is
+// proved in examples/X0p31_multiplicity.m.
 //
 // Run manually:
 //   magma -b filename:=examples/slow/X0p31_elliptic_fibres.m exitsignal:='' run_tests.m
@@ -16,7 +16,7 @@
 // The multiple fibre m {Omega = 0} lies over tm = 7271/110028, where
 // F1 - tm F2 is a multiple of Omega^2.  The check D(tm) != 0 shows that tm
 // is not a pole of j, giving type _m I_0.
-// Its multiplicity m = 2 remains conditional.
+// Its multiplicity m = 2 is proved in examples/X0p31_multiplicity.m.
 //
 // Method (exact j(t0) in Q, no rational point on the fibre needed): adjoin the
 // pencil equation F1 - t0 F2 to the saved Baily-Borel model to cut out the
@@ -28,7 +28,7 @@
 // rational interpolation and PROVED equal to j by the exact identity holding at
 // 72 > 49 = deg N + deg D + 1 points -- a polynomial identity in Q(t), with no
 // height or reduction hypothesis.  Cf. examples/X0p31_plurigenera.m (fast: exact
-// P_1, P_2 and the conic pencil; m = 2 conditional) and the mod-p version in
+// P_1, P_2 and the conic pencil), examples/X0p31_multiplicity.m (m = 2) and the mod-p version in
 // WorkInProgress/.
 //
 // Written flat (no procedure wrapper): the runner evaluates this file in `eval`.
@@ -112,4 +112,4 @@ assert {* f[2] : f in Factorization(N) *}        eq {* 3^^#Factorization(N) *}; 
 assert {* f[2] : f in Factorization(N-1728*D) *} eq {* 2^^#Factorization(N-1728*D) *}; // j=1728: mult 2
 
 printf "singular fibres: I_6 + 2 I_4 + I_2 + 8 I_1  (sum e = 24 = e(Y)),  "
-       cat "+ multiple fibre _m I_0 (m = 2 conditional).\n";
+       cat "+ multiple fibre _m I_0 with m = 2 (X0p31_multiplicity.m).\n";

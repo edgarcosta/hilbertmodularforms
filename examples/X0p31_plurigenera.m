@@ -10,14 +10,12 @@
 // Since chi = 2, P_2 = 2 already excludes K3 (P_2 = 1) and general type
 // (P_2 = chi + K^2_min >= 3), so kappa(Y) = 1.
 //
-// CONDITIONAL: the multiple fibre has multiplicity m = 2, hence
-// P_3 = 1 + floor(3/2) = 2 and P_n = 1 + floor(n/2) (Lemma
-// "P_n = 1 + floor(n(m-1)/m)" in the accompanying note).  The double line does
-// not prove m = 2: with K_Y = (m-1) F_red, |2K_Y| = (m-2) F_red + |m F_red|, so
-// Omega^2 is a square member for every m >= 2.  An exact proof that |2K_Y| has
-// no fixed part, or an exact P_3 = 2, would give m = 2.
-// WorkInProgress/plurigenera_P3_X0p31_Qsqrt5.m finds P_3 = 2, but evaluates the
-// elliptic-point conditions numerically.
+// The multiple fibre has multiplicity m = 2, hence P_3 = 1 + floor(3/2) = 2
+// and P_n = 1 + floor(n/2) (Lemma "P_n = 1 + floor(n(m-1)/m)" in the
+// accompanying note).  The double line alone does not prove m = 2: with
+// K_Y = (m-1) F_red, |2K_Y| = (m-2) F_red + |m F_red|, so Omega^2 is a square
+// member for every m >= 2.  X0p31_multiplicity.m proves m = 2 exactly, by
+// restricting the pencil to the diagonal X_0(31).
 //
 // Written flat (no procedure wrapper): the test runner evaluates this file
 // inside an `eval`.
@@ -117,9 +115,9 @@ cs := MonomialCoefficient(dbl, s); ct := MonomialCoefficient(dbl, t);
 s0 := ct ne 0 select F!1 else F!0; t0 := ct ne 0 select -cs/ct else F!1;
 assert Rank(s0*M1 + t0*M2m) eq 1;                      // the double line Omega^2
 
-// m = 2 is assumed, not proved here (see the header)
+// m = 2 is proved in X0p31_multiplicity.m (see the header)
 m := 2;
 P3 := 1 + (3*(m-1)) div m;
-printf "if the multiple fibre has multiplicity m = %o, then P_3 = %o and P_n = 1 + floor(n/2).\n",
+printf "the multiple fibre has multiplicity m = %o (X0p31_multiplicity.m), so P_3 = %o and P_n = 1 + floor(n/2).\n",
        m, P3;
 printf "X_0(p31)/Q(sqrt5): kappa = 1 (properly elliptic), K3 numerical invariants.\n";

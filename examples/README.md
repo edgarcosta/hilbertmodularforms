@@ -54,8 +54,9 @@ yet `kappa(Y)=1`. See the accompanying note `WorkInProgress/X0p31_Qsqrt5.tex`.
 
 | Result | File | Status |
 |---|---|---|
-| Exact `P_1=1`, `P_2=2` and `kappa=1`; conic-pencil discriminant `l1*l2^2` and rank-1 member `Omega^2`. The multiplicity `m=2` and `P_n = 1 + floor(n/2)` are conditional. | `X0p31_plurigenera.m` | CI |
-| Configuration `I_6 + 2 I_4 + I_2 + 8 I_1` proved unconditionally over Q by exact interpolation of `j(t)=N/D` and factorization of `D` (`~1h`). The multiple fibre has type `_mI_0`; its multiplicity `m=2` is conditional. | `slow/X0p31_elliptic_fibres.m` | nightly |
+| Exact `P_1=1`, `P_2=2` and `kappa=1`; conic-pencil discriminant `l1*l2^2` and rank-1 member `Omega^2`. | `X0p31_plurigenera.m` | CI |
+| Exact multiplicity `m=2` of the multiple fibre, hence `P_3=2` and `P_n = 1 + floor(n/2)`: on the diagonal `X_0(31)`, `Psi/Omega^2` has a single pole, of order 2, and every pole order is a multiple of `m`. | `X0p31_multiplicity.m` | CI |
+| Configuration `I_6 + 2 I_4 + I_2 + 8 I_1` proved unconditionally over Q by exact interpolation of `j(t)=N/D` and factorization of `D` (`~1h`). The multiple fibre has type `_mI_0`, with `m=2` from `X0p31_multiplicity.m`. | `slow/X0p31_elliptic_fibres.m` | nightly |
 
 ## Paper Pointer Snippets
 
