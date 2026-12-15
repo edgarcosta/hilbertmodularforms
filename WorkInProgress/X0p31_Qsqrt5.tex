@@ -514,35 +514,56 @@ and \ref{prop:fibres}.
 \end{proof}
 
 \begin{proposition}\label{prop:fibres}
-The singular fibres of $f\colon Y\to\bP^1$ are
+Let $s=\Psi/\Om^2$ be the coordinate on the base $\bP^1$, so that the double fibre
+${}_2I_0$ of Proposition~\ref{prop:mult2} lies over $s=\infty$. The functional
+invariant is $j=N_s(s)/D_s(s)$ with $\deg N_s=\deg D_s=24$, and
 \[
-   I_6 \;+\; 2\,I_4 \;+\; I_2 \;+\; 8\,I_1
-   \qquad(\text{twelve fibres}),
+  D_s=(s+168000)^6\,(s-446400)^2\,(s^2+28800\,s-42259968000)^4\,o_8(s)
 \]
-together with the double fibre ${}_2I_0$ of Proposition~\ref{prop:mult2}, at
-$t_m=7271/110028$ in the coordinate below. In particular
-$\sum_v e(F_v)=6+2\cdot4+2+8\cdot1=24=e(Y)$ and
-$\deg\Delta_{\mathrm{ell}}=24=12\chi$, and there are no additive fibres.
+with $o_8\in\bQ[s]$ irreducible of degree $8$. The singular fibres of
+$f\colon Y\to\bP^1$ are
+\begin{center}\small
+\begin{tabular}{ll}
+  fibre & position \\ \hline
+  $I_6$ & $s=-168000$ \\
+  $I_2$ & $s=446400$ \\
+  $2\,I_4$ & $s=-14400\pm92160\sqrt5$ \\
+  $8\,I_1$ & the roots of $o_8$ \\
+  ${}_2I_0$ & $s=\infty$
+\end{tabular}
+\end{center}
+In particular $\sum_v e(F_v)=6+2\cdot4+2+8\cdot1=24=e(Y)$ and
+$\deg\Delta_{\mathrm{ell}}=24=12\chi$, and there are no additive fibres. The two
+$I_4$ fibres are conjugate over $F=\bQ(\sqrt5)$, and $j$ is finite at the double fibre:
+\[
+  j(\infty)=\tfrac{49366644177361321}{14029332080625}.
+\]
+The polynomials $N_s,D_s$ are saved in \texttt{X0p31\_j\_invariant.m}.
 \end{proposition}
 
 \begin{proof}
-Fix a basis $F_1,F_2$ of $H^0(2K_Y)$ and the base coordinate $t$ for which the
-fibre $Y_t$ is the preimage under the rational map $Y\dashrightarrow\bP^2=\bP(M_2)$ of the
-conic $\{F_1-tF_2=0\}$. This map has degree $2$: on the saved model, the preimage of a
+We first work in an auxiliary coordinate $t$. Fix the basis $F_i=\lambda_i\Psi+\mu_i\Om^2$
+($i=1,2$) of $H^0(2K_Y)$, with
+\[
+  (\lambda_1,\mu_1)=\Big(-\tfrac{7271}{133171200},-\tfrac{92551}{9248}\Big),\qquad
+  (\lambda_2,\mu_2)=\Big(-\tfrac{9169}{11097600},-\tfrac{228051}{2312}\Big),
+\]
+and let $Y_t$ be the preimage under the rational map $Y\dashrightarrow\bP^2=\bP(M_2)$ of
+the conic $\{F_1-tF_2=0\}$. This map has degree $2$: on the saved model, the preimage of a
 general point of $\bP^2$ consists of two reduced points. (The degree is smaller than
 $(2L)^2=\tfrac{64}{15}$, where $\dim M_k\sim\tfrac{8}{15}k^2$ gives $L^2=\tfrac{16}{15}$,
-because the forms in $M_2$ have common zeros on $X$.) We compute the
-functional invariant $j\colon\bP^1\to\bP^1$, $t\mapsto j(Y_t)$, explicitly.
+because the forms in $M_2$ have common zeros on $X$.)
 We compute $j(t)$ \emph{exactly over $\bQ$}. For a rational $t_0$, adjoining the
 single equation $F_1-t_0F_2$ to the ideal of the saved Baily--Borel model
-$X=\Proj R$ (its $13$ generators have weights $2^3,6^6,10^4$) cuts $X$ down to the
+$X=\Proj R$ (its $13$ generators have weights $2^3,6^6,10^4$, and $x_1,x_2,x_3$ are
+$y_1,y_2,\Om$) cuts $X$ down to the
 one-dimensional fibre, which agrees with $Y_{t_0}$ away from the finitely many
 points over the singularities of $X$. In the chart $\Om=x_3=1$, eliminating nine
 of the ten generators of weight $\ge6$ (retaining the weight-$6$ coordinate
 $x_4$) leaves the fibre in the two weight-$2$ coordinates $x_1,x_2$ and $x_4$; the
 relation quadratic in $x_4$ exhibits $Y_{t_0}$ as a double cover $y^2=W(x_1,x_2)$
 of the conic $\{F_1-t_0F_2=0\}$. That conic has a rational point, so parametrising
-it over $\bQ$ turns the double cover into a hyperelliptic model $y^2=h(s)$ with
+it over $\bQ$ turns the double cover into a hyperelliptic model $y^2=h(u)$ with
 $\deg h=4$, whose Jacobian is an elliptic curve with $j$-invariant $j(t_0)\in\bQ$
 --- obtained without exhibiting a rational point on $Y_{t_0}$.
 
@@ -552,22 +573,22 @@ $\deg N=\deg D=24$. The exact identity $N(t_0)=j(t_0)\,D(t_0)$ then holds at all
 $72$ values; since $72>\deg N+\deg D+1$, two rational functions of these degrees
 agreeing at more than $49$ points coincide, so $N/D=j$ in $\bQ(t)$. This is
 unconditional: an exact identity over $\bQ$, with no height or reduction
-hypothesis. Factoring $D$ over $\bQ$ gives
+hypothesis.
+
+Since $F_1-tF_2=(\lambda_1-t\lambda_2)\Psi+(\mu_1-t\mu_2)\Om^2$, the two coordinates
+are related by
 \[
-   D=\ell_6^{\,6}\cdot \ell_2^{\,2}\cdot q_4^{\,4}\cdot o_8,
+  t=\frac{\lambda_1 s+\mu_1}{\lambda_2 s+\mu_2},
 \]
-with $\ell_6,\ell_2$ linear, $q_4$ irreducible of degree $2$, and $o_8$
-irreducible of degree $8$. The pole orders $6,2,4,1$ are the $I_n$ indices, so the
-singular fibres are one $I_6$ and one $I_2$ (both rational), a conjugate pair of
-$I_4$ (over $\bQ[t]/q_4$), and a single Galois orbit of eight $I_1$ (over
-$\bQ[t]/o_8$). As $\sum e(F_v)=6+2+2\cdot4+8\cdot1=24=e(Y)$ is already exhausted,
+which sends $s=\infty$ to $t_m=\lambda_1/\lambda_2=7271/110028$. Substituting gives
+$N_s/D_s$; the factorisation of $D_s$ is as stated. The pole orders $6,2,4,1$ are the
+$I_n$ indices. As $\sum e(F_v)=6+2+2\cdot4+8\cdot1=24=e(Y)$ is already exhausted,
 no additive fibre occurs (each would contribute $e\ge2$, and an $I_n^{*}$ at least
-$6$). Consistently, $N$ vanishes to order $3$ at every zero of $j$ and $N-1728\,D$
+$6$). Consistently, $N_s$ vanishes to order $3$ at every zero of $j$ and $N_s-1728\,D_s$
 to order $2$ wherever $j=1728$ --- the ramification a genuine functional invariant
-must have --- and $t_m$, where $F_1-t_mF_2$ is a multiple of $\Om^2$, is not a
-pole ($D(t_m)\ne0$), matching the smooth reduced fibre of the double fibre
-${}_2I_0$. The same partition arises by reduction modulo
-$p=1009$ and $p=2003$.
+must have --- and $\deg D_s=24$, so $s=\infty$ is not a pole, matching the smooth
+reduced fibre of the double fibre ${}_2I_0$. The same partition arises by reduction
+modulo $p=1009$ and $p=2003$.
 \end{proof}
 
 \begin{remark}
