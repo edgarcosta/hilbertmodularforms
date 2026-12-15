@@ -55,7 +55,8 @@ curve $X_0(31)$. Its singular fibres are $I_6+2I_4+I_2+8I_1$.
 
 Let $F=\bQ(\sqrt5)$, $\cO_F=\bZ[\varphi]$ with $\varphi=\tfrac{1+\sqrt5}2$, and
 let $\fp=\fp_{31}$ be a prime above $31$ (there are two, conjugate under
-$\mathrm{Gal}(F/\bQ)$; we fix the one with \textsc{lmfdb} label $31.2$). Let
+$\mathrm{Gal}(F/\bQ)$; we fix the one with \textsc{lmfdb} label $31.2$, namely
+$\fp=(\pi)$ with $\pi=6-\sqrt5$). Let
 $\Gamma=\Gamma_0(\fp)\subset \GL_2^+(\cO_F)$ and let
 $X=X_0(\fp)=\overline{\bH^2/\Gamma}$ be the Baily--Borel compactification of the
 associated Hilbert modular surface. Let $\pi\colon Y\to X$ be the minimal
@@ -361,7 +362,7 @@ $\Div(\Om)=(m-1)F_0$.
 
 \begin{proposition}\label{prop:fibration}
 $M_4=\Sym^2 M_2$, so $|2K_Y|$ is a pencil of conics in $\bP(M_2)\cong\bP^2$.
-Choosing $y_1,y_2$ Eisenstein and $y_3=\Om$, it is spanned by $\Om^2=y_3^2$ and
+With $y_1=E_2$, $y_2=E_2(\pi\,\cdot)$ and $y_3=\Om$ (Remark~\ref{rem:coords}), it is spanned by $\Om^2=y_3^2$ and
 \[
   \Psi=(y_1-y_2)(y_1-961\,y_2)+3600\,y_1y_3+111600\,y_2y_3 .
 \]
@@ -383,6 +384,31 @@ $h^0(mF_0)=h^0(f^*\cO(1))=2=P_2$, so $|2K_Y|=(m-2)F_0+|mF_0|$. Adjunction gives
 $2p_a(F_0)-2=K_Y\cdot F_0+F_0^2=0$, as $K_Y$ and $F_0$ are both multiples of a
 fibre.
 \end{proof}
+
+\begin{remark}\label{rem:coords}
+The coordinates are as follows. The weight-$2$ Eisenstein series for $\Gamma$ are old
+forms: $y_1=E_2$ is the level-one Eisenstein series
+\[
+  E_2(z)=1+120\sum_{\nu\in\mathfrak d^{-1},\ \nu\gg0}\sigma_1(\nu\mathfrak d)\,
+  e(\mathrm{Tr}\,\nu z),\qquad 120=\frac{4}{\zeta_F(-1)},
+\]
+and $y_2(z)=E_2(\pi z)$; the cusp form $y_3=\Om$ spans $S_2$, with
+$U_\fp\Om=-\Om$. The Fricke involution $W$, normalised so that $W^2=1$, acts by
+\[
+  Wy_1=31\,y_2,\qquad Wy_2=y_1/31,\qquad W\Om=-U_\fp\Om=\Om .
+\]
+\begin{enumerate}
+\item The constant terms of $(y_1,y_2)$ are $(1,1)$ at the cusp $\infty$ and,
+  through $W$, $(31,1/31)$ at the cusp $0$, while $\Om$ vanishes at both. So
+  $(y_1:y_2:\Om)$ sends the cusps $\infty$ and $0$ to $(1:1:0)$ and
+  $(961:1:0)$. These are the zeros of $\Psi|_{\Om=0}=(y_1-y_2)(y_1-961\,y_2)$,
+  so every conic $\Psi=t\,\Om^2$ of the pencil passes through the two cusp images,
+  and any two of them meet only there, with multiplicity $2$ at each.
+\item Substituting shows $W\Psi=\Psi$. With $W\Om=\Om$, the function
+  $\Psi/\Om^2$ is $W$-invariant: $W$ preserves every fibre of the fibration and
+  exchanges the two cusps.
+\end{enumerate}
+\end{remark}
 
 \begin{remark}
 The double line does \emph{not} by itself determine $m$: for every $m\ge2$ the
