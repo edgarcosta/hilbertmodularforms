@@ -20,6 +20,7 @@ fail the row-sum assertion in `precompute_tps` (`ModFrmHil/precompute.m`).
 | D=5 | Q(sqrt 5) symmetric even ring vs Gundlach and Hammond: free on weights 2, 6, 10, equal to the swap-fixed subring of the stored ring | `symmetric_ring_Qsqrt5.m` | CI |
 | D=5, level (2) | Q(sqrt 5) canonical ring vs A4 invariants of Hirzebruch's principal-level ring, deterministic witness map | `canonical_ring_Qsqrt5_level2.m` | CI |
 | D=5, level (sqrt5) | Q(sqrt 5) canonical ring vs even D5 invariants of Hirzebruch's principal-level ring (c^2 = 5*C), deterministic witness map | `canonical_ring_Qsqrt5_level_sqrt5.m` | CI |
+| D=5, level 31.2 | minimal relations, the extra projective component through weight 18, a degree-64 field fibre, and a weight-2 Jacobian certificate | `canonical_ring_Qsqrt5_level31.m` | CI |
 | D=8 | Q(sqrt 8) canonical ring vs Hirzebruch double cover (rational sign c^2 = -C), deterministic witness map | `canonical_ring_Qsqrt2.m` | CI |
 | D=8 | Q(sqrt 2) symmetric even ring vs Hammond: free on weights 2, 4, 6, equal to the swap-fixed subring of the stored ring | `symmetric_ring_Qsqrt2.m` | CI |
 | D=8, Gamma0(p2) | Q(sqrt 2) canonical ring vs the even Gamma0(p2) invariants of van der Geer's level-(2) ring, deterministic witness map | `canonical_ring_Qsqrt2_gamma0_p2.m` | CI |
