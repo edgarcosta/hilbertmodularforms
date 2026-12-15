@@ -22,7 +22,7 @@
 
 F   := QuadraticField(5);
 ZF  := Integers(F);
-p31 := Factorization(31*ZF)[2][1];
+p31 := LMFDBIdeal(F, "31.2");   // = (6 - sqrt5)
 assert Norm(p31) eq 31;
 
 // fundamental totally positive unit; cusp-infinity resolution ray A0 = 1
