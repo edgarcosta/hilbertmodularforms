@@ -28,7 +28,7 @@
 AttachSpec("spec");
 SetColumns(0);
 F := QuadraticField(5);  ZF := Integers(F);
-p31 := Factorization(31*ZF)[2][1];
+p31 := (6 + F.1)*ZF;   // LMFDB 31.2 = (6 + sqrt5), sqrt5 = 2w - 1; LMFDBIdeal(QuadraticField(5), "31.2") is its conjugate
 U,mU := UnitGroup(ZF); epsu := F!mU(U.2);
 if not IsTotallyPositive(epsu) then epsu := epsu^2; end if;
 ordval := function(nu) b:=Infinity(); for k in [-12..12] do t:=Trace(nu*epsu^k); if t gt 0 and t lt b then b:=t; end if; end for; return b; end function;

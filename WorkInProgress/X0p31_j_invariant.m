@@ -1,5 +1,5 @@
 // Functional invariant of the elliptic fibration on X_0(p31) over Q(sqrt5),
-// p31 = (6 - sqrt5) (LMFDB 31.2).  Data only; load with `load`.
+// p31 = (6 + sqrt5) (LMFDB 31.2; j is the same for the conjugate prime).  Data only; load with `load`.
 //
 // t : the coordinate of examples/slow/X0p31_elliptic_fibres.m, fibre {F1 - t F2 = 0}.
 //     j = N(t)/D(t), deg N = deg D = 24, D monic; proved there by exact

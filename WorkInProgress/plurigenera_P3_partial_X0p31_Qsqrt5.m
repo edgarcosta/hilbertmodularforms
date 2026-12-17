@@ -42,7 +42,7 @@
 AttachSpec("spec");
 SetColumns(0);
 F := QuadraticField(5);  ZF := Integers(F);
-p31 := Factorization(31*ZF)[2][1];
+p31 := (6 + F.1)*ZF;   // LMFDB 31.2 = (6 + sqrt5), sqrt5 = 2w - 1; LMFDBIdeal(QuadraticField(5), "31.2") is its conjugate
 U,mU := UnitGroup(ZF); eps := F!mU(U.2);
 if not IsTotallyPositive(eps) then eps := eps^2; end if;
 A0 := F!1;   // cusp-infinity resolution ray (HJ = [3], the (-3)-curve)

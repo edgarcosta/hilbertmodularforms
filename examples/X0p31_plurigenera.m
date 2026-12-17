@@ -22,7 +22,7 @@
 
 F   := QuadraticField(5);
 ZF  := Integers(F);
-p31 := LMFDBIdeal(F, "31.2");   // = (6 - sqrt5)
+p31 := (6 + F.1)*ZF;   // LMFDB 31.2 = (6 + sqrt5), sqrt5 = 2w - 1; LMFDBIdeal(QuadraticField(5), "31.2") is its conjugate
 assert Norm(p31) eq 31;
 
 // fundamental totally positive unit; cusp-infinity resolution ray A0 = 1
