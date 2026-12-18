@@ -54,10 +54,11 @@ yet `kappa(Y)=1`. See the accompanying note `WorkInProgress/X0p31_Qsqrt5.tex`.
 
 | Result | File | Status |
 |---|---|---|
+| Certificate that the stored presentation (`Verification/CanonicalRingEquations/2.2.5.1-31.2-gl-0.m`) is `M(Gamma_0(p31))`: the weight-8 and weight-12 relations determine the generators of weight 6 and 10 from `e2, e2', f`; they hold exactly because truncation is injective on `M_d` for `d <= 12`, and `x1^2 I` lies in the ideal they generate. With the Hilbert series, freeness of rank 64 over `Q[u,v,w]` (so `A` is a domain) and algebraic independence of `e2, e2', f`, Lemma hilb-comm-alg applies (`~11 min`). | `slow/X0p31_certificate.m` | nightly |
 | Exact `P_1=1`, `P_2=2` and `kappa=1`; conic-pencil discriminant `l1*l2^2` and rank-1 member `Omega^2`. | `X0p31_plurigenera.m` | CI |
 | Exact multiplicity `m=2` of the multiple fibre, hence `P_3=2` and `P_n = 1 + floor(n/2)`: on the diagonal `X_0(31)`, `Psi/Omega^2` has a single pole, of order 2, and every pole order is a multiple of `m`. | `X0p31_multiplicity.m` | CI |
 | Configuration `I_6 + 2 I_4 + I_2 + 8 I_1` proved unconditionally over Q by exact interpolation of `j(t)=N/D` and factorization of `D` (`~1h`). The multiple fibre has type `_mI_0`, with `m=2` from `X0p31_multiplicity.m`. | `slow/X0p31_elliptic_fibres.m` | nightly |
-| The Fricke involution acts on the fibration by translation by a 2-torsion section (`a_p(f)=-1`, `W Psi = Psi`), fixing the nodes of the eight `I_1` fibres; its quotient has fibres `I_3 + 10 I_2 + I_1`. Under `tau = (495t - 525)/(3 - t)` Logan's K3 surface (Res. Number Theory 2025, Prop. 4.44) has the same `j`, and comparing one fibre over Q shows the twist is trivial, so it is the Jacobian of the fibration over Q. | `X0p31_fricke_logan.m` | CI |
+| The Fricke involution acts on the fibration by translation by a 2-torsion section of the Jacobian (`a_p(f)=-1`, `W Psi = Psi`), fixing the nodes of the eight `I_1` fibres; its resolved quotient has fibres `I_3 + 10 I_2 + I_1` and again a double fibre. Under `tau = (495t - 525)/(3 - t)` Logan's K3 surface (Res. Number Theory 2025, Prop. 4.44) has the same `j`, and comparing one fibre over Q shows the twist is trivial, so it is the Jacobian of the fibration over Q. | `X0p31_fricke_logan.m` | CI |
 
 ## Paper Pointer Snippets
 
