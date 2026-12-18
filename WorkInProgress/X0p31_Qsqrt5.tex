@@ -46,15 +46,17 @@ excludes both K3 ($P_2=1$) and general type ($P_2\ge 3$). We compute the
 plurigenera $P_n=1+\lfloor n/2\rfloor$, identify the canonical ring as the
 polynomial ring $\bC[\Om,\eta]$ (weights $1,2$), and exhibit the Iitaka
 fibration as the pencil of conics $|2K_Y|$ in $\bP(M_2)$. Its unique multiple
-fibre has multiplicity $2$ and is supported on the vanishing locus of the
-weight-$2$ cusp form, and its singular fibres are $I_6+2I_4+I_2+8I_1$.
+fibre is supported on the vanishing locus of the weight-$2$ cusp form; we prove
+that its multiplicity is $2$ by restricting the pencil to the diagonal modular
+curve $X_0(31)$. Its singular fibres are $I_6+2I_4+I_2+8I_1$.
 \end{abstract}
 
 \section{Setup and notation}
 
 Let $F=\bQ(\sqrt5)$, $\cO_F=\bZ[\varphi]$ with $\varphi=\tfrac{1+\sqrt5}2$, and
 let $\fp=\fp_{31}$ be a prime above $31$ (there are two, conjugate under
-$\mathrm{Gal}(F/\bQ)$; we fix the one with \textsc{lmfdb} label $31.2$). Let
+$\mathrm{Gal}(F/\bQ)$; we fix the one with \textsc{lmfdb} label $31.2$, namely
+$\fp=(\pi)$ with $\pi=6+\sqrt5$). Let
 $\Gamma=\Gamma_0(\fp)\subset \GL_2^+(\cO_F)$ and let
 $X=X_0(\fp)=\overline{\bH^2/\Gamma}$ be the Baily--Borel compactification of the
 associated Hilbert modular surface. Let $\pi\colon Y\to X$ be the minimal
@@ -65,18 +67,23 @@ class number one, $X$ is irreducible.
 Write $L$ for the Hodge (modular) line bundle on $Y$, so that
 $M_k:=H^0(Y,kL)$ is the space of Hilbert modular forms of parallel weight $k$
 for $\Gamma$, and $S_k\subset M_k$ the cusp forms. We freely use the standard
-structure theory of Hilbert modular surfaces \cite{vdG}. In particular, with
-$\Delta$ the reduced exceptional divisor of $\pi$ (a sum of cusp resolution
-cycles $\Delta_{\mathrm{cusp}}$ and elliptic resolution cycles
-$\Delta_{\mathrm{ell}}$),
+structure theory of Hilbert modular surfaces \cite{vdG}. Let
+$\Delta_{\mathrm{cusp}}$ be the reduced divisor of cusp resolution cycles and
+$\Delta_{\mathrm{ell}}$ the reduced divisor of curves over the elliptic points.
+As $\bQ$-divisors,
 \begin{equation}\label{eq:canonical}
-  K_Y \;=\; 2L-\Delta .
+  K_Y \;=\; 2L-\Delta_{\mathrm{cusp}}-\sum_{E\subset\Delta_{\mathrm{ell}}}a_E\,E,
+  \qquad 0\le a_E<1,
 \end{equation}
+where $a_E$ is the discrepancy of the quotient singularity under $E$ (so
+$a_E=0$ over a rational double point). Near the elliptic points we never use
+\eqref{eq:canonical} directly; Lemma~\ref{lem:toric} gives the local
+conditions.
 
 All modular-form computations below were carried out in \textsc{Magma} using
 the \texttt{hilbertmodularforms} package; scripts accompany this note. We
-indicate at each step whether a statement is proved or computed, and (for the
-one genuinely numerical input, $P_3$) the nature of the evidence.
+indicate at each step whether a statement is proved or computed. All
+computations are exact.
 
 \section{Numerical invariants}
 
@@ -111,20 +118,21 @@ The following translation is standard for Hilbert modular surfaces
 \cite[Ch.~VII]{vdG}.
 
 \begin{lemma}\label{lem:mcan}
-For $m\ge1$,
-\[
-  H^0(Y,mK_Y)\;\cong\;\bigl\{\,f\in M_{2m}\ :\ \ord_C(f)\ge m
-  \text{ for every prime component } C\subset\Delta\,\bigr\}.
-\]
-In particular $H^0(Y,K_Y)=S_2$, so $p_g=\dim S_2$.
+For $m\ge1$, $f\mapsto f\,(dz_1\wedge dz_2)^m$ identifies $H^0(Y,mK_Y)$ with
+the space of $f\in M_{2m}$ such that $\ord_C(f)\ge m$ for every component $C$
+of $\Delta_{\mathrm{cusp}}$ and $f$ satisfies the local conditions of
+Lemma~\ref{lem:toric} at every elliptic point. In particular
+$H^0(Y,K_Y)=S_2$, so $p_g=\dim S_2$.
 \end{lemma}
 
 \begin{proof}
-By \eqref{eq:canonical}, $mK_Y=2mL-m\Delta$, and $H^0(Y,2mL)=M_{2m}$. A
-section $f\in M_{2m}$ lies in $H^0(Y,mK_Y)=H^0(Y,2mL-m\Delta)$ iff
-$\Div(f)\ge m\Delta$, i.e.\ $\ord_C(f)\ge m$ for each component $C$ of
-$\Delta$. For $m=1$ the divisor $\Delta$ is reduced, and vanishing to order
-$1$ along $\Delta$ is exactly the cusp condition, giving $S_2$.
+Away from the cusps and the elliptic points, $f\,(dz_1\wedge dz_2)^m$ is a
+$\Gamma$-invariant $m$-canonical form exactly when $f\in M_{2m}$. Along each
+cusp curve $C$, $dz_1\wedge dz_2$ has a simple pole (it is a product of
+logarithmic differentials in toroidal coordinates), so the form extends iff
+$\ord_C(f)\ge m$. At the elliptic points, extension is the toric condition of
+Lemma~\ref{lem:toric}. For $m=1$ the cusp condition is the cusp-form condition
+and the elliptic conditions are vacuous (Lemma~\ref{lem:toric}), giving $S_2$.
 \end{proof}
 
 \subsection{The elliptic conditions are vacuous for $m\le2$}
@@ -151,13 +159,34 @@ holomorphically iff the lattice point $u=(a+m,\,b+m)$ satisfies
 $\langle u,v\rangle\ge m$ for every primitive ray $v$ of the resolution fan of
 the cone of $\tfrac1n(1,q)$. The rays of the original cone give
 $a+m\ge m$ and $b+m\ge m$, automatic. Thus the only conditions come from the
-\emph{exceptional} rays. A direct check of the finitely many exceptional rays
-for each type shows: for the rational double point
-$\tfrac13(1,2)=A_2$ there are no conditions for any $m$; for $\tfrac13(1,1)$,
-$\tfrac15(1,2)$, $\tfrac15(1,3)$ the least invariant exponent $a+b$ satisfying
-\eqref{eq:inv} already meets the ray inequalities when $m\le2$, so no
-condition is imposed. (Conditions first appear at $m=3$.) The list of types is
-read off from the elliptic point data of $\Gamma$.
+\emph{exceptional} rays, which are the lattice points of
+$\bZ^2+\bZ\cdot\tfrac1n(1,q)$ on the boundary of the convex hull of the
+nonzero lattice points of the cone. For the rational double point
+$\tfrac13(1,2)=A_2$ the resolution is crepant and there are no conditions for
+any $m$. For the other types (all $a,b\ge0$):
+\begin{center}\small
+\begin{tabular}{@{}l p{0.36\textwidth} p{0.36\textwidth}@{}}
+type, exceptional rays & $m=1$ & $m=2$\\\hline
+$\tfrac13(1,1)$; $\tfrac13(1,1)$ &
+  $a+b\equiv1\ (3)$; need $a+b\ge1$ &
+  $a+b\equiv2\ (3)$; need $a+b\ge2$\\
+$\tfrac15(1,2)$; $\tfrac15(1,2)$, $\tfrac15(3,1)$ &
+  $a+2b\equiv2\ (5)$; need $a+2b\ge2$, $3a+b\ge1$ &
+  $a+2b\equiv4\ (5)$; need $a+2b\ge4$, $3a+b\ge2$\\
+$\tfrac15(1,3)$; $\tfrac15(1,3)$, $\tfrac15(2,1)$ &
+  $a+3b\equiv1\ (5)$; need $a+3b\ge1$, $2a+b\ge2$ &
+  $a+3b\equiv2\ (5)$; need $a+3b\ge2$, $2a+b\ge4$
+\end{tabular}
+\end{center}
+In each entry, every $(a,b)$ satisfying the congruence \eqref{eq:inv} meets the
+inequalities: the first inequality follows from the congruence, and for the
+second the smallest invariant monomials are $w_2$ and $w_1^2$ ($\tfrac15(1,2)$,
+$m=1$), $w_2^2$ ($m=2$), $w_1$ and $w_2^2$ ($\tfrac15(1,3)$, $m=1$), and
+$w_1^2$, $w_1w_2^2$, $w_2^4$ ($m=2$). So no condition is imposed for
+$m\le2$. Conditions first appear at $m=3$: $f$ vanishes at each
+$\tfrac13(1,1)$ point, and the coefficient of the linear monomial of weight
+one vanishes at each $\tfrac15$ point. The list of types is read off from the
+elliptic point data of $\Gamma$.
 \end{proof}
 
 \begin{corollary}\label{cor:P2cusp}
@@ -256,6 +285,12 @@ Proposition~\ref{prop:P2} ($P_2=2$).
 The only remaining value is $\kappa=1$.
 \end{proof}
 
+\begin{remark}\label{rem:minimal}
+$Y$ is minimal. A minimal surface with $\kappa=1$ has $K^2=0$, and each
+blow-up lowers $K^2$ by one; as $K_Y^2=0$, no blow-down is possible. Hence the
+Iitaka fibration $f\colon Y\to\bP^1$ is relatively minimal.
+\end{remark}
+
 \begin{remark}
 The value $P_2=2$ is decisive precisely because it lies strictly between the
 K3 value $P_2=1$ and the general-type lower bound $P_2\ge3$; no coarser
@@ -264,28 +299,185 @@ invariant distinguishes $Y$ from a K3.
 
 \section{Plurigenera, the canonical ring, and the elliptic fibration}
 
-\begin{proposition}\label{prop:P3}
-$P_3=2$, and hence $P_n=1+\lfloor n/2\rfloor$ for all $n\ge0$.
+We first recall the canonical bundle formula in the form we need.
+
+\begin{lemma}\label{lem:mult}
+Let $f\colon Y\to\bP^1$ be a relatively minimal elliptic surface with
+$\chi(\cO_Y)=2$ whose multiple fibres are $m_1F_1,\dots,m_rF_r$. Then
+$K_Y\sim\sum_i(m_i-1)F_i$ and
+\[
+  P_n=1+\sum_{i=1}^r\Big\lfloor\tfrac{n(m_i-1)}{m_i}\Big\rfloor\qquad(n\ge0).
+\]
+\end{lemma}
+
+\begin{proof}
+By Kodaira's canonical bundle formula \cite[Ch.~V, \S12]{BHPV},
+\[
+  K_Y\sim f^*(K_{\bP^1}+L)+\sum_i(m_i-1)F_i,
+\]
+where $L$ is a line bundle on $\bP^1$ with $\deg L=\chi(\cO_Y)=2$. Since
+$\deg(K_{\bP^1}+L)=-2+2=0$, the pullback term is trivial, so
+$K_Y\sim\sum_i(m_i-1)F_i$ and $P_n=h^0\bigl(Y,\sum_i n(m_i-1)F_i\bigr)$.
+
+Two properties of a multiple fibre $m_iF_i$ are used.
+First, $m_iF_i$ is a full fibre, so $m_iF_i\sim f^*\cO_{\bP^1}(1)$. Second,
+the normal bundle $N_i:=\cO_{F_i}(F_i)$ has order exactly $m_i$ in
+$\operatorname{Pic}(F_i)$ \cite[Lemma~III.8.3]{BHPV}. The reduced fibre $F_i$ is
+of type $I_k$ \cite[\S V.7]{BHPV}, a smooth elliptic curve or a cycle of
+rational curves, and $N_i$ has degree $0$ on every component, so
+\begin{equation}\label{eq:torsion}
+  h^0\bigl(F_i,N_i^{\otimes j}\bigr)=0,\qquad 0<j<m_i.
+\end{equation}
+
+Write $n(m_i-1)=q_im_i+r_i$ with $0\le r_i<m_i$, so
+$q_i=\lfloor n(m_i-1)/m_i\rfloor$, and put $q=\sum_iq_i$. By the first property
+$\sum_in(m_i-1)F_i\sim f^*\cO(q)+\sum_ir_iF_i$. Add the copies of the $F_i$ one
+at a time. At each step the restriction sequence
+\[
+  0\to\cO_Y(D)\to\cO_Y(D+F_i)\to\cO_{F_i}(D+F_i)\to0
+\]
+has right-hand term $N_i^{\otimes k}$ for some $0<k\le r_i<m_i$, because
+$f^*\cO(q)$ and the other $F_j$ ($j\ne i$, disjoint fibres) are trivial on
+$F_i$. By \eqref{eq:torsion} it has no sections, so
+\[
+  h^0\bigl(f^*\cO(q)+\textstyle\sum_ir_iF_i\bigr)=h^0\bigl(f^*\cO(q)\bigr)
+   =h^0\bigl(\bP^1,\cO(q)\bigr)=q+1,
+\]
+the middle equality by the projection formula ($f_*\cO_Y=\cO_{\bP^1}$). Thus
+$P_n=1+\sum_i\lfloor n(m_i-1)/m_i\rfloor$.
+\end{proof}
+
+\begin{corollary}\label{cor:onefibre}
+The fibration $f$ has exactly one multiple fibre $mF_0$, with $m\ge2$;
+$K_Y\sim(m-1)F_0$, and the divisor of $\Om$ is $(m-1)F_0$.
+\end{corollary}
+
+\begin{proof}
+$f$ is relatively minimal by Remark~\ref{rem:minimal}. By
+Lemma~\ref{lem:mult} with $n=2$, $P_2=1+\#\{i\}$, since
+$\lfloor2(m_i-1)/m_i\rfloor=1$ for every $m_i\ge2$; so $P_2=2$ leaves exactly one
+multiple fibre. As $p_g=1$, the unique effective canonical divisor is
+$\Div(\Om)=(m-1)F_0$.
+\end{proof}
+
+\begin{proposition}\label{prop:fibration}
+$M_4=\Sym^2 M_2$, so $|2K_Y|$ is a pencil of conics in $\bP(M_2)\cong\bP^2$.
+With $y_1=E_2$, $y_2=E_2(\pi\,\cdot)$ and $y_3=\Om$ (Remark~\ref{rem:coords}), it is spanned by $\Om^2=y_3^2$ and
+\[
+  \Psi=(y_1-y_2)(y_1-961\,y_2)+3600\,y_1y_3+111600\,y_2y_3 .
+\]
+Its unique rank-$1$ (double-line) member is $\Om^2$, and
+$|2K_Y|=(m-2)F_0+|mF_0|$; the reduced fibre $F_0$ has arithmetic genus $1$.
 \end{proposition}
 
-\begin{proof}[Computation]
-$P_3=\dim\{f\in S_6:\ \ord_C(f)\ge3\text{ (both cusps)},\ \text{elliptic
-conditions}\}$. The cusp conditions ($3$ at each cusp) are computed exactly:
-the second cusp is handled through the Fricke involution, obtained in closed
-form from $w_\fp=S\cdot\mathrm{diag}(\pi,1)$ with $S\in\SL_2(\cO_F)$ --- giving
-$W=-U_\fp/31^2$ on the new part and the explicit action
-$g_{\mathrm{incl}}\leftrightarrow g(\pi z)$ (scalar $N(\pi)^{3}=31^3$) on the
-$2$-dimensional old part; the new/old split is $\ker(T_2-a_2(g))$. As a check,
-$\Om^3$ satisfies all six cusp conditions exactly. The six cusp conditions cut
-$S_6$ ($\dim14$) to an exact $8$-dimensional space; the elliptic conditions of
-Lemma~\ref{lem:toric} (now nonvacuous: one value condition at each
-$\tfrac13(1,1)$ point and one first-derivative condition at each $\tfrac15$
-point), evaluated numerically at the elliptic CM points and restricted to this
-$8$-dimensional kernel, have rank $6$ (stable across working precision and
-tolerance). Hence $P_3=8-6=2$. The last step is numerical; it is corroborated
-by the exact cusp validation and by exact agreement with the value forced by
-Proposition~\ref{prop:fibration} below.
+\begin{proof}
+The graded ring of $Y$ is generated in weights $2,6,10$; in particular there
+are no weight-$4$ generators, and $\dim M_4=6=\dim\Sym^2 M_2$, so
+$M_4=\Sym^2M_2$: every weight-$4$ form is a quadric in $y_1,y_2,y_3$. One
+computes (exactly) $H^0(2K_Y)=\langle\Om^2,\Psi\rangle$. The binary cubic
+$\det(sM_1+tM_2)$ (where $M_i$ are the symmetric matrices of a basis of the
+pencil) factors as $\ell_1\cdot\ell_2^2$; the simple root $\ell_1$ gives a
+rank-$2$ conic (two lines) and the double root $\ell_2$ gives the rank-$1$
+conic, which is exactly $\Om^2$.
+By Corollary~\ref{cor:onefibre}, $2K_Y\sim2(m-1)F_0=(m-2)F_0+mF_0$, and
+$h^0(mF_0)=h^0(f^*\cO(1))=2=P_2$, so $|2K_Y|=(m-2)F_0+|mF_0|$. Adjunction gives
+$2p_a(F_0)-2=K_Y\cdot F_0+F_0^2=0$, as $K_Y$ and $F_0$ are both multiples of a
+fibre.
 \end{proof}
+
+\begin{remark}\label{rem:coords}
+The coordinates are as follows. The weight-$2$ Eisenstein series for $\Gamma$ are old
+forms: $y_1=E_2$ is the level-one Eisenstein series
+\[
+  E_2(z)=1+120\sum_{\nu\in\mathfrak d^{-1},\ \nu\gg0}\sigma_1(\nu\mathfrak d)\,
+  e(\mathrm{Tr}\,\nu z),\qquad 120=\frac{4}{\zeta_F(-1)},
+\]
+and $y_2(z)=E_2(\pi z)$; the cusp form $y_3=\Om$ spans $S_2$, with
+$U_\fp\Om=-\Om$. The Fricke involution $W$, normalised so that $W^2=1$, acts by
+\[
+  Wy_1=31\,y_2,\qquad Wy_2=y_1/31,\qquad W\Om=-U_\fp\Om=\Om .
+\]
+\begin{enumerate}
+\item The constant terms of $(y_1,y_2)$ are $(1,1)$ at the cusp $\infty$ and,
+  through $W$, $(31,1/31)$ at the cusp $0$, while $\Om$ vanishes at both. So
+  $(y_1:y_2:\Om)$ sends the cusps $\infty$ and $0$ to $(1:1:0)$ and
+  $(961:1:0)$. These are the zeros of $\Psi|_{\Om=0}=(y_1-y_2)(y_1-961\,y_2)$,
+  so every conic $\Psi=t\,\Om^2$ of the pencil passes through the two cusp images,
+  and any two of them meet only there, with multiplicity $2$ at each.
+\item Substituting shows $W\Psi=\Psi$. With $W\Om=\Om$, the function
+  $\Psi/\Om^2$ is $W$-invariant: $W$ preserves every fibre of the fibration and
+  exchanges the two cusps.
+\end{enumerate}
+\end{remark}
+
+\begin{remark}
+The double line does \emph{not} by itself determine $m$: for every $m\ge2$ the
+member $\Om^2=2(m-1)F_0=(m-2)F_0+mF_0$ is a square. We determine $m$ by
+restricting to a modular curve.
+\end{remark}
+
+\begin{proposition}\label{prop:mult2}
+The multiple fibre has multiplicity $m=2$.
+\end{proposition}
+
+\begin{proof}
+By Proposition~\ref{prop:fibration}, $\Om^2$ is the member $(m-2)F_0+mF_0$ of
+$|2K_Y|$ and $\Psi$ is $(m-2)F_0+Y_1$ for a fibre $Y_1\ne mF_0$. So the
+rational function $s=\Psi/\Om^2$ on $Y$ has $\Div(s)=Y_1-mF_0$, and as
+distinct fibres are disjoint, its polar divisor is exactly $mF_0$.
+
+The diagonal $\tau\mapsto(\tau,\tau)$ is equivariant for
+$\SL_2(\bZ)\subset\SL_2(\cO_F)$, and $\SL_2(\bZ)\cap\Gamma=\Gamma_0(31)$
+because the lower-left entry lies in $\fp\cap\bZ=31\bZ$. It therefore induces a
+map $X_0(31)\to X$, which lifts to a morphism $\iota\colon X_0(31)\to Y$
+because $X_0(31)$ is a smooth projective curve and $Y\to X$ is proper and
+birational. Let $\omega$ and $\psi$ be the restrictions of $\Om$ and $\Psi$
+to the diagonal; they are classical modular forms of weights $4$ and $8$ for
+$\Gamma_0(31)$, both nonzero. So $\iota(X_0(31))$ is not contained in the
+support of $\Div(s)$, and
+\[
+  \iota^*s=\Phi:=\psi/\omega^2 .
+\]
+Since $Y_1$ and $F_0$ are disjoint, the polar divisor of $\Phi$ is
+$m\cdot\iota^*F_0$: every pole order of $\Phi$, at every point of $X_0(31)$
+over $\overline{\bQ}$, is a multiple of $m$.
+
+We now compute $\Phi$ exactly. The restrictions of $y_1,y_2,y_3$ lie in
+$M_4(\Gamma_0(31))$ ($\dim 9$) and are determined by their first $11$
+coefficients, since the Sturm bound is $4\cdot32/12=32/3$; we compute $13$.
+From a basis $h_1,h_2$ of $S_2(\Gamma_0(31))$ put $x=h_1/h_2$ and
+$y=q\,(dx/dq)/h_2$; then $y^2=x^6-8x^5+6x^4+18x^3-11x^2-14x-3$, and since both
+curves have genus $2$, Riemann--Hurwitz shows that $(x,y)$ is an isomorphism
+from $X_0(31)$ onto this curve. Then $\Phi=(A_0(x)+A_1(x)\,y)/D(x)$ for explicit
+$A_0,A_1,D\in\bQ[x]$ of degrees $8,5,8$. This identity is proved exactly: the
+difference of the two sides is a modular function with at most $143$ poles,
+while its $q$-expansion at $\infty$ vanishes to order $590$.
+
+On this model, $\Phi$ has one simple zero at each of $8$ conjugate points and a
+pole of order exactly $2$ at each of $4$ conjugate points. Hence $m\mid2$, and $m\ge2$ by
+Corollary~\ref{cor:onefibre}, so $m=2$. The test is not vacuous: if $m\ge3$,
+every pole order would be a multiple of $m\ge3$.
+\end{proof}
+
+\begin{corollary}\label{prop:P3}
+$P_3=2$, and $P_n=1+\lfloor n/2\rfloor$ for all $n\ge0$.
+\end{corollary}
+
+\begin{proof}
+Lemma~\ref{lem:mult} with one multiple fibre of multiplicity $m=2$
+(Proposition~\ref{prop:mult2}).
+\end{proof}
+
+\begin{remark}
+$P_3$ can also be computed directly from Lemma~\ref{lem:mcan}. The six cusp
+conditions ($3$ at each cusp, the second via the Fricke involution) cut $S_6$
+($\dim 14$) to an exact $8$-dimensional space, and the six elliptic conditions
+(Lemma~\ref{lem:toric}) have rank $6$ on it when evaluated numerically at the
+elliptic CM points, consistent with $P_3=2$. That route does not easily give a
+proof: every elliptic point of $\Gamma$ has
+$\mathrm{Im}\,\tau_1\,\mathrm{Im}\,\tau_2\le 3/124$, so a rigorous bound on the
+truncated Fourier series would need coefficients up to norm about $10^4$.
+\end{remark}
 
 \begin{corollary}\label{cor:canring}
 The canonical ring $R(K_Y)=\bigoplus_{m\ge0}H^0(Y,mK_Y)$ is the polynomial ring
@@ -294,101 +486,15 @@ $\bC[\Om,\eta]$ with $\deg\Om=1$, $\deg\eta=2$, and $B:=\Proj R(K_Y)\cong\bP^1$.
 
 \begin{proof}
 The Hilbert function $1,1,2,2,3,3,4,\dots$ of $\bC[\Om,\eta]$ equals the
-plurigenera $P_m=1+\lfloor m/2\rfloor$ (Proposition~\ref{prop:P3}). Since
+plurigenera $P_m=1+\lfloor m/2\rfloor$ (Corollary~\ref{prop:P3}). Since
 $\kappa(Y)=1$, $R(K_Y)$ has Krull dimension $2$; two homogeneous generators
 $\Om\in H^0(K)$, $\eta\in H^0(2K)$ of these degrees are then algebraically
 independent, so $R(K_Y)=\bC[\Om,\eta]$ and $\Proj=\bP(1,2)\cong\bP^1$.
 \end{proof}
 
-The Iitaka fibration $f\colon Y\to B=\bP^1$ (an elliptic fibration, as
-$\kappa=1$) is thus the bicanonical pencil $|2K_Y|=\langle\Om^2,\eta\rangle$,
-with base coordinate $t=\eta/\Om^2$.
-
-\begin{proposition}\label{prop:fibration}
-$M_4=\Sym^2 M_2$, so $|2K_Y|$ is a pencil of conics in $\bP(M_2)\cong\bP^2$.
-Its unique rank-$1$ (double-line) member is $\Om^2$; consequently the elliptic
-fibration has a unique multiple fibre, of multiplicity $2$, equal to
-$2\{\Om=0\}$, and the reduced fibre $\{\Om=0\}$ is a curve of arithmetic genus
-$1$.
-\end{proposition}
-
-\begin{proof}
-The graded ring of $Y$ is generated in weights $2,6,10$; in particular there
-are no weight-$4$ generators, and $\dim M_4=6=\dim\Sym^2 M_2$, so
-$M_4=\Sym^2M_2$: every weight-$4$ form is a quadric in a basis $y_1,y_2,y_3$
-of $M_2$. Choosing $y_1,y_2$ Eisenstein and $y_3=\Om$, one computes (exactly)
-$H^0(2K_Y)=\langle F_1,F_2\rangle$ with $F_i$ explicit quadrics, and
-$\Om^2=y_3^2\in\langle F_1,F_2\rangle$. The binary cubic
-$\det(sM_1+tM_2)$ (where $M_i$ is the symmetric matrix of $F_i$) factors as
-$\ell_1\cdot\ell_2^2$; the simple root $\ell_1$ gives a rank-$2$ conic (two
-lines) and the double root $\ell_2$ gives the rank-$1$ conic, which is exactly
-$\Om^2=y_3^2$. A perfect-square member of the pencil is a double line, so the
-corresponding fibre of $f$ is $2\{y_3=0\}=2\{\Om=0\}$, a multiple fibre of
-multiplicity $2$. By the canonical bundle formula for an elliptic surface over
-$\bP^1$ with $\chi=2$ and a single double fibre $F_0$,
-$K_Y\sim f^*\cO(K_{\bP^1}+L)+F_0\sim F_0$; thus $\{\Om=0\}=F_0\in|K_Y|$, and
-adjunction gives $2p_a(F_0)-2=K_Y\cdot(K_Y+K_Y)=2K_Y^2=0$, i.e.\ $p_a(F_0)=1$.
-\end{proof}
-
-The multiplicity of the multiple fibre also follows numerically from the
-plurigenera, via the following general fact.
-
-\begin{lemma}\label{lem:mult}
-Let $f\colon Y\to\bP^1$ be a relatively minimal elliptic surface with
-$\chi(\cO_Y)=2$ and exactly one multiple fibre $mF_0$, whose reduced fibre $F_0$
-is a smooth curve of genus $1$. Then
-\[
-  P_n=1+\Big\lfloor\tfrac{n(m-1)}{m}\Big\rfloor\qquad(n\ge0).
-\]
-\end{lemma}
-
-\begin{proof}
-By Kodaira's canonical bundle formula for a relatively minimal elliptic surface,
-\[
-  K_Y\sim f^*(K_{\bP^1}+L)+(m-1)F_0,
-\]
-where $L$ is a line bundle on $\bP^1$ with $\deg L=\chi(\cO_Y)=2$. Since
-$\deg(K_{\bP^1}+L)=-2+2=0$, the pullback term is trivial, so $K_Y\sim(m-1)F_0$
-and hence $nK_Y\sim n(m-1)F_0$ and $P_n=h^0\bigl(Y,n(m-1)F_0\bigr)$.
-
-Two properties of the multiple fibre are used. First, as a divisor $mF_0$ is a
-full fibre, so $mF_0\sim f^*\cO_{\bP^1}(1)$. Second --- this is the meaning of
-multiplicity $m$ for a smooth fibre --- the normal bundle $N:=\cO_{F_0}(F_0)$ has
-order exactly $m$ in $\operatorname{Pic}^0(F_0)$; as $F_0$ has genus $1$, the degree-$0$ bundle
-$N^{\otimes j}$ is nontrivial, hence sectionless, for $0<j<m$:
-\begin{equation}\label{eq:torsion}
-  h^0\bigl(F_0,N^{\otimes j}\bigr)=0,\qquad 0<j<m.
-\end{equation}
-
-Write $n(m-1)=qm+r$ with $0\le r<m$, so $q=\lfloor n(m-1)/m\rfloor$. By the first
-property $n(m-1)F_0\sim f^*\cO(q)+rF_0$. For $1\le k\le r$ the restriction
-sequence
-\[
-  0\to\cO_Y\bigl(f^*\cO(q)+(k{-}1)F_0\bigr)\to\cO_Y\bigl(f^*\cO(q)+kF_0\bigr)
-   \to\cO_{F_0}(kF_0)\to0
-\]
-has right-hand term $\cO_{F_0}(kF_0)=N^{\otimes k}$, because $f^*\cO(q)$ is
-trivial on the fibre $F_0$. By \eqref{eq:torsion} this is sectionless for
-$0<k\le r<m$, so the inclusions are isomorphisms on global sections and
-\[
-  h^0\bigl(f^*\cO(q)+rF_0\bigr)=h^0\bigl(f^*\cO(q)\bigr)
-   =h^0\bigl(\bP^1,\cO(q)\bigr)=q+1,
-\]
-the middle equality by the projection formula ($f_*\cO_Y=\cO_{\bP^1}$). Thus
-$P_n=q+1=1+\lfloor n(m-1)/m\rfloor$.
-\end{proof}
-
-\begin{remark}
-Geometrically, a pluricanonical form is a section vanishing along $n(m-1)F_0$;
-one gains a new section only on accumulating a \emph{whole} fibre's worth of
-vanishing ($m$ copies of $F_0$ contribute one $f^*\cO(1)$, i.e.\ $+1$ to $h^0$),
-while the leftover $r<m$ copies are blocked by the $m$-torsion normal bundle.
-In particular $P_3=1+\lfloor 3(m-1)/m\rfloor$ equals $2$ precisely when $m=2$
-(it is $3$ for $m=3$ and $\ge3$ for $m\ge4$), so the computed $P_3=2$ forces
-$m=2$; then Lemma~\ref{lem:mult} returns $P_n=1+\lfloor n/2\rfloor$, matching
-$P_1,P_2,P_3=1,2,2$. Proposition~\ref{prop:fibration} gives $m=2$ independently
-and exactly.
-\end{remark}
+The Iitaka fibration $f\colon Y\to B=\bP^1$ is thus the bicanonical pencil
+$|2K_Y|=\langle\Om^2,\eta\rangle$, with base coordinate $\eta/\Om^2$; one may
+take $\eta=\Psi$.
 
 \begin{theorem}
 The minimal smooth model $Y$ of $X_0(\fp_{31})$ over $\bQ(\sqrt5)$ is a
@@ -401,38 +507,63 @@ of the weight-$2$ cusp form.
 \end{theorem}
 
 \begin{proof}
-Combine Propositions~\ref{prop:invariants}, \ref{prop:P2}, \ref{prop:P3},
-Theorem~\ref{thm:main}, Corollary~\ref{cor:canring},
-Proposition~\ref{prop:fibration} and Proposition~\ref{prop:fibres}.
+Combine Propositions~\ref{prop:invariants} and \ref{prop:P2},
+Theorem~\ref{thm:main}, Corollaries~\ref{cor:onefibre}, \ref{prop:P3} and
+\ref{cor:canring}, and Propositions~\ref{prop:fibration}, \ref{prop:mult2}
+and \ref{prop:fibres}.
 \end{proof}
 
 \begin{proposition}\label{prop:fibres}
-The singular fibres of $f\colon Y\to\bP^1$ are
+Let $s=\Psi/\Om^2$ be the coordinate on the base $\bP^1$, so that the double fibre
+${}_2I_0$ of Proposition~\ref{prop:mult2} lies over $s=\infty$. The functional
+invariant is $j=N_s(s)/D_s(s)$ with $\deg N_s=\deg D_s=24$, and
 \[
-   I_6 \;+\; 2\,I_4 \;+\; I_2 \;+\; 8\,I_1
-   \qquad(\text{twelve fibres}),
+  D_s=(s+168000)^6\,(s-446400)^2\,(s^2+28800\,s-42259968000)^4\,o_8(s)
 \]
-together with the multiple fibre ${}_2I_0$ of Proposition~\ref{prop:fibration}
-at $t=0$. In particular
-$\sum_v e(F_v)=6+2\cdot4+2+8\cdot1=24=e(Y)$ and
-$\deg\Delta_{\mathrm{ell}}=24=12\chi$, and there are no additive fibres.
+with $o_8\in\bQ[s]$ irreducible of degree $8$. The singular fibres of
+$f\colon Y\to\bP^1$ are
+\begin{center}\small
+\begin{tabular}{ll}
+  fibre & position \\ \hline
+  $I_6$ & $s=-168000$ \\
+  $I_2$ & $s=446400$ \\
+  $2\,I_4$ & $s=-14400\pm92160\sqrt5$ \\
+  $8\,I_1$ & the roots of $o_8$ \\
+  ${}_2I_0$ & $s=\infty$
+\end{tabular}
+\end{center}
+In particular $\sum_v e(F_v)=6+2\cdot4+2+8\cdot1=24=e(Y)$ and
+$\deg\Delta_{\mathrm{ell}}=24=12\chi$, and there are no additive fibres. The two
+$I_4$ fibres are conjugate over $F=\bQ(\sqrt5)$, and $j$ is finite at the double fibre:
+\[
+  j(\infty)=\tfrac{49366644177361321}{14029332080625}.
+\]
+The polynomials $N_s,D_s$ are saved in \texttt{X0p31\_j\_invariant.m}.
 \end{proposition}
 
 \begin{proof}
-Fix the base coordinate $t=\eta/\Om^2$, so that the fibre $Y_t$ is the preimage
-under the degree-$4$ map $Y\to\bP^2=\bP(M_2)$ of the conic $\{F_1-tF_2=0\}$
-(here $(2L)^2=4$, since $\dim M_k\sim\tfrac12k^2$ gives $L^2=1$). We compute the
-functional invariant $j\colon\bP^1\to\bP^1$, $t\mapsto j(Y_t)$, explicitly.
+We first work in an auxiliary coordinate $t$. Fix the basis $F_i=\lambda_i\Psi+\mu_i\Om^2$
+($i=1,2$) of $H^0(2K_Y)$, with
+\[
+  (\lambda_1,\mu_1)=\Big(-\tfrac{7271}{133171200},-\tfrac{92551}{9248}\Big),\qquad
+  (\lambda_2,\mu_2)=\Big(-\tfrac{9169}{11097600},-\tfrac{228051}{2312}\Big),
+\]
+and let $Y_t$ be the preimage under the rational map $Y\dashrightarrow\bP^2=\bP(M_2)$ of
+the conic $\{F_1-tF_2=0\}$. This map has degree $2$: on the saved model, the preimage of a
+general point of $\bP^2$ consists of two reduced points. (The degree is smaller than
+$(2L)^2=\tfrac{64}{15}$, where $\dim M_k\sim\tfrac{8}{15}k^2$ gives $L^2=\tfrac{16}{15}$,
+because the forms in $M_2$ have common zeros on $X$.)
 We compute $j(t)$ \emph{exactly over $\bQ$}. For a rational $t_0$, adjoining the
 single equation $F_1-t_0F_2$ to the ideal of the saved Baily--Borel model
-$X=\Proj R$ (its $13$ generators have weights $2^3,6^6,10^4$) cuts $X$ down to the
+$X=\Proj R$ (its $13$ generators have weights $2^3,6^6,10^4$, and $x_1,x_2,x_3$ are
+$y_1,y_2,\Om$) cuts $X$ down to the
 one-dimensional fibre, which agrees with $Y_{t_0}$ away from the finitely many
 points over the singularities of $X$. In the chart $\Om=x_3=1$, eliminating nine
 of the ten generators of weight $\ge6$ (retaining the weight-$6$ coordinate
 $x_4$) leaves the fibre in the two weight-$2$ coordinates $x_1,x_2$ and $x_4$; the
 relation quadratic in $x_4$ exhibits $Y_{t_0}$ as a double cover $y^2=W(x_1,x_2)$
 of the conic $\{F_1-t_0F_2=0\}$. That conic has a rational point, so parametrising
-it over $\bQ$ turns the double cover into a hyperelliptic model $y^2=h(s)$ with
+it over $\bQ$ turns the double cover into a hyperelliptic model $y^2=h(u)$ with
 $\deg h=4$, whose Jacobian is an elliptic curve with $j$-invariant $j(t_0)\in\bQ$
 --- obtained without exhibiting a rational point on $Y_{t_0}$.
 
@@ -442,21 +573,22 @@ $\deg N=\deg D=24$. The exact identity $N(t_0)=j(t_0)\,D(t_0)$ then holds at all
 $72$ values; since $72>\deg N+\deg D+1$, two rational functions of these degrees
 agreeing at more than $49$ points coincide, so $N/D=j$ in $\bQ(t)$. This is
 unconditional: an exact identity over $\bQ$, with no height or reduction
-hypothesis. Factoring $D$ over $\bQ$ gives
+hypothesis.
+
+Since $F_1-tF_2=(\lambda_1-t\lambda_2)\Psi+(\mu_1-t\mu_2)\Om^2$, the two coordinates
+are related by
 \[
-   D=\ell_6^{\,6}\cdot \ell_2^{\,2}\cdot q_4^{\,4}\cdot o_8,
+  t=\frac{\lambda_1 s+\mu_1}{\lambda_2 s+\mu_2},
 \]
-with $\ell_6,\ell_2$ linear, $q_4$ irreducible of degree $2$, and $o_8$
-irreducible of degree $8$. The pole orders $6,2,4,1$ are the $I_n$ indices, so the
-singular fibres are one $I_6$ and one $I_2$ (both rational), a conjugate pair of
-$I_4$ (over $\bQ[t]/q_4$), and a single Galois orbit of eight $I_1$ (over
-$\bQ[t]/o_8$). As $\sum e(F_v)=6+2+2\cdot4+8\cdot1=24=e(Y)$ is already exhausted,
+which sends $s=\infty$ to $t_m=\lambda_1/\lambda_2=7271/110028$. Substituting gives
+$N_s/D_s$; the factorisation of $D_s$ is as stated. The pole orders $6,2,4,1$ are the
+$I_n$ indices. As $\sum e(F_v)=6+2+2\cdot4+8\cdot1=24=e(Y)$ is already exhausted,
 no additive fibre occurs (each would contribute $e\ge2$, and an $I_n^{*}$ at least
-$6$). Consistently, $N$ vanishes to order $3$ at every zero of $j$ and $N-1728\,D$
+$6$). Consistently, $N_s$ vanishes to order $3$ at every zero of $j$ and $N_s-1728\,D_s$
 to order $2$ wherever $j=1728$ --- the ramification a genuine functional invariant
-must have --- and $t=0$ is not a pole ($j(0)$ finite), matching the smooth reduced
-fibre of the double fibre ${}_2I_0$. The same partition arises by reduction modulo
-$p=1009$ and $p=2003$.
+must have --- and $\deg D_s=24$, so $s=\infty$ is not a pole, matching the smooth
+reduced fibre of the double fibre ${}_2I_0$. The same partition arises by reduction
+modulo $p=1009$ and $p=2003$.
 \end{proof}
 
 \begin{remark}
