@@ -40,12 +40,12 @@ jobs:
       slow-matrix: ${{ steps.set-matrix.outputs.slow-matrix }}
     steps:
       # Fork matrices must use scripts from the base branch.
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
 
       # Only list fork files here; execute scripts from the base checkout.
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
         if: github.event_name == 'pull_request_target'
         with:
           ref: ${{ github.event.pull_request.head.sha }}
@@ -132,13 +132,13 @@ jobs:
     needs: has_access
     if: needs.has_access.outputs.has_access == 'true'
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           allow-unsafe-pr-checkout: true
 
       - name: Cache magma
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         id: magmacache
         with:
           path: |
@@ -205,13 +205,13 @@ jobs:
         run: |
           echo "The user has write access"
 
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           allow-unsafe-pr-checkout: true
 
       - name: Cache magma
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         id: magmacache
         with:
           path: |
@@ -258,10 +258,10 @@ jobs:
       matrix: ${{ fromJson(needs.matrix.outputs.slow-matrix) }}
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v7
 
       - name: Cache magma
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         id: magmacache
         with:
           path: |
