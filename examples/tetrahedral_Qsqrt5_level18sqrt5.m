@@ -22,12 +22,13 @@
 //      octic field.
 //   3. chi = psi^2 * (chi_g o Nm), checked on generators of the ray class
 //      group mod 90*oo1*oo2, which contains the moduli of both sides.
-//   4. Exactly one element of V satisfies all of:
+//   4. Exactly one element of V satisfies all of (for ideals of norm <= 181,
+//      the range of Table 1):
 //        a(1) = 1;
 //        a(n) = a_h(n) for n prime to 30;
 //        a(bn) = a(b) a_h(n) for b supported above 2, 3, 5.
-//      This element is multiplicative, and a(p^e) = a(p)^e at the primes
-//      above 2, 3, 5.
+//      This element is multiplicative up to norm 200, and a(p^e) = a(p)^e at
+//      the primes above 2, 3, 5.
 //   5. Its traces are those of Table 1 of the paper.
 //   6. Its projective Frobenius orders match the residue degrees of the
 //      octic at every unramified prime of norm <= 200.
@@ -53,6 +54,7 @@ ZF := Integers(F);
 K<z> := CyclotomicField(12);
 N := 18*s*ZF;
 PREC := 200;
+B := 181;          // the conditions use ideals of norm <= B, the range of Table 1
 
 p11a := ((1-3*s)/2)*ZF; p11b := ((-1-3*s)/2)*ZF; p19a := (-2*s-1)*ZF;
 
@@ -207,7 +209,7 @@ function hval(nn)
   return v;
 end function;
 
-coprime := [nn : nn in ids | Gcd(Norm(nn), 30) eq 1];
+coprime := [nn : nn in ids | Gcd(Norm(nn), 30) eq 1 and Norm(nn) le B];
 bads := [bb : bb in ids | bb ne 1*ZF and
          forall{fa : fa in Factorization(bb) | Gcd(Norm(fa[1]), 30) ne 1}];
 rows := []; rhs := [];
@@ -216,12 +218,13 @@ for nn in coprime do
   Append(~rows, r); Append(~rhs, nn eq 1*ZF select K!1 else hval(nn));
 end for;
 for bb in bads, nn in coprime do
-  if nn ne 1*ZF and Norm(bb*nn) le PREC then
+  if nn ne 1*ZF and Norm(bb*nn) le B then
     r := [K!0 : _ in ids]; r[idx(bb*nn)] := 1; r[idx(bb)] := -hval(nn);
     Append(~rows, r); Append(~rhs, K!0);
   end if;
 end for;
 ok, x, ker := IsConsistent(A*Transpose(Matrix(K, rows)), Vector(K, rhs));
+assert #rows eq 66;
 assert ok and Dimension(ker) eq 0;
 h := x*A;
 a := func<nn | h[idx(nn)]>;
