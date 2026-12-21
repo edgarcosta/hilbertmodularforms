@@ -11,10 +11,8 @@
 //
 // We check that the dimension does not depend on the random seed.  We also
 // cross-check against the indefinite method ramified at the prime (2), as in
-// def_vs_indef_neb.m.  The two backends use complex-conjugate conventions
-// for the character: the definite eigenvalues satisfy a_p = conj(chi(p)) *
-// conj(a_p).  So we compare the definite space with the conjugate of the
-// indefinite one.
+// def_vs_indef_neb.m.  Both backends use the same convention for the
+// character, so the Hecke polynomials agree directly.
 
 import "ModFrmHil/diamond.m" : HeckeCharacterSubspace;
 
@@ -57,7 +55,7 @@ procedure CrossCheck(N, qq, chi, dim)
             HeckeMatrix2(Gamma, N/qq, pp, [2, 2], chi_ind : HeckeMatrixField := K));
     issq, sq := IsSquare(ci);
     assert issq;
-    assert IsDivisibleBy(cd, EX![ComplexConjugate(c) : c in Coefficients(sq)]);
+    assert IsDivisibleBy(cd, sq);
     checked +:= 1;
   end for;
   assert checked ge 4;

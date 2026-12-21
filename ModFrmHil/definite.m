@@ -717,7 +717,11 @@ function ProjectiveLineOrbits(P1, P1rep, d, unit_map, units, split_map : DoStabs
   // elements of P1 which get used later.
   assert Type(chi) eq GrpHeckeElt;
   if not IsTrivial(chi) then
-    psi := FiniteModulusCharFromHeckeChar(chi);
+    // twist_factor evaluates psi at the lower right entry d of a matrix in
+    // Gamma_0(N); twisting by chi^-1 there makes the space have character chi,
+    // the convention of the indefinite method (which evaluates chi at the upper
+    // left entry) and of EisensteinBasis.
+    psi := FiniteModulusCharFromHeckeChar(chi^-1);
     CosetRepDict := coset_rep_dict(P1, P1rep, d, quot);
   else
     psi := 0;
