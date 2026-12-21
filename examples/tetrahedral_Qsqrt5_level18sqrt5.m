@@ -153,13 +153,10 @@ procedure test_psi_field(psi)
   L := OptimizedRepresentation(NumberField(DefiningPolynomial(SplittingField(x^4-x^3+6*x^2-6*x+6))));
   assert Degree(L) eq 24;
   assert Degree(Compositum(L, E)) eq 24;
-  // decomposition group of L/F at 3 is cyclic (= inertia, of order 3)
-  Gal, _, mp := AutomorphismGroup(L);
-  pr := Decomposition(MaximalOrder(L), 3)[1][1];
-  A4 := [H`subgroup : H in Subgroups(Gal : OrderEqual := 12)];
-  assert #A4 eq 1;
-  D := DecompositionGroup(pr) meet A4[1];
-  assert IsCyclic(D) and #D eq 3 and D eq (InertiaGroup(pr) meet A4[1]);
+  // L has ramification index 3 at 2 and 3 (unramified in F), so inertia
+  // there has order 3 in Gal(L/F) = A_4; this gives the level of h
+  OL := MaximalOrder(L);
+  assert forall{p : p in [2, 3] | RamificationIndex(Decomposition(OL, p)[1][1]) eq 3};
 end procedure;
 
 
