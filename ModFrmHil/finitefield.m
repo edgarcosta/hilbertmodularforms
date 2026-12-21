@@ -6,6 +6,7 @@ import "hecke.m" :
   change_hecke_matrix_ring,
   change_hecke_polynomial_ring,
   get_red_vector,
+  lift_hecke_polynomial_ring,
   hecke_algebra,
   pseudo_inverse,
   random_large_split_prime,
@@ -318,6 +319,7 @@ that are irreducible as Hecke modules, and returns this list of new spaces }
       chi := CharacteristicPolynomialViaCRT(t, bound);
     end if;
     
+    chiK := chi;
     if not IsFinite(K) then
       // decomposition should be over the true hecke field (= Q for parallel weight)
       chi := change_hecke_polynomial_ring(M, chi, minimal_hecke_matrix_field(M));
@@ -406,10 +408,17 @@ that are irreducible as Hecke modules, and returns this list of new spaces }
       vtime ModFrmHil:
       for tup in fact do
         f := tup[1];
-        g := chi div f;
         d := Degree(f);
         vprintf ModFrmHil: "%o ", d;
-        gcoeffs := ChangeRing(Vector(Eltseq(g)), K);
+        // Lift f to K with the embedding the descent of chi used, so that f(t)
+        // kills a Hecke-stable subspace. Lifting the cofactor chi div f with
+        // plain ChangeRing can pick the wrong conjugate when the descended field
+        // has several embeddings into K (e.g. F in nonparallel weight).
+        fK := IsFinite(K) select ChangeRing(f, K) else lift_hecke_polynomial_ring(M, f, K);
+        g, r := Quotrem(chiK, fK);
+        error if not IsZero(r),
+          "A factor of the Hecke polynomial does not divide it over the Hecke matrix field";
+        gcoeffs := Vector(Eltseq(g));
         // build left-multiplier matrix (rows determine basis elements)
         coeff_mat := ZeroMatrix(K, d, dim);
         for i := 1 to d do
