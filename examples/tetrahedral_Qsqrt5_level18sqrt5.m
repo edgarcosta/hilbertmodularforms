@@ -12,16 +12,19 @@
 //
 // Let g be the classical newform 1620.1.l.b, of weight 1, with character of
 // order 4 and conductor 5 and projective image S_4.  Embed its coefficient
-// field Q(i) by i -> -zeta^3.  Let psi be a Hecke character of F of order 3
-// and conductor (18), and put h = BC(g) (x) psi.
+// field Q(i) by i -> -zeta^3.  Put psi = chi^2, of order 3, and
+// h = BC(g) (x) psi.
 //
 // What this file checks, at precision 200 (ideals of norm <= 200):
 //   1. chi exists and is unique, primitive of conductor N, and totally odd.
-//   2. psi exists and is unique.  Its cubic field lies in the Galois closure L
-//      of g's projective quartic x^4-x^3+6x^2-6x+6, which is the paper's
-//      octic field.
-//   3. chi = psi^2 * (chi_g o Nm), checked on generators of the ray class
-//      group mod 90*oo1*oo2, which contains the moduli of both sides.
+//   2. psi = chi^2 has conductor (18) and psi o sigma = psi^-1, where sigma
+//      generates Gal(F/Q).  Its cubic field lies in the Galois closure L of
+//      g's projective quartic x^4-x^3+6x^2-6x+6, which is the paper's octic
+//      field.
+//   3. chi^3 = chi_g o Nm, checked on generators of the ray class group mod
+//      90*oo1*oo2, which contains the moduli of both sides.  Since
+//      chi_g^2 o Nm = 1 (chi_g^2 is the character of F/Q), this says that
+//      h has character psi^2 * (chi_g o Nm) = chi.
 //   4. Exactly one element of V satisfies all of (for ideals of norm <= 181,
 //      the range of Table 1):
 //        a(1) = 1;
@@ -103,14 +106,6 @@ TABLE := [
  <(11*s-1)/2, -z^2>, <F!13, 2*z^3>, <6*s-1, z^3-z>, <6*s+1, z>,
  <(s-27)/2, -z^2+1>, <(s+27)/2, z^2> ];
 
-function Psi()
-  H18 := HeckeCharacterGroup(18*ZF, [1,2]);
-  ps := [p : p in Elements(H18) | Order(p) eq 3 and Conductor(p) eq 18*ZF and
-         forall{e : e in TABLE | K!p(e[1]*ZF)*BC(e[1]*ZF) eq e[2]}];
-  assert #ps eq 1;
-  return ps[1];
-end function;
-
 // projective order from u = a^2/chi(p) (Buzzard-Lauder, Lemma 1)
 function ProjOrder(a, c)
   u := a^2/c;
@@ -124,7 +119,8 @@ function ProjOrder(a, c)
 end function;
 
 procedure test_character_relation(chi, psi)
-  // chi = psi^2 * (chi_g o Nm): compare on generators of Cl(90 oo1 oo2)
+  // chi^3 = chi_g o Nm, equivalently psi^2 * (chi_g o Nm) = chi:
+  // compare on generators of Cl(90 oo1 oo2)
   R, mR := RayClassGroup(90*ZF, [1,2]);
   gens := []; S := sub<R | >;
   for pp in PrimesUpTo(2000, F : coprime_to := 30*ZF) do
@@ -133,6 +129,7 @@ procedure test_character_relation(chi, psi)
     if S eq R then break; end if;
   end for;
   assert S eq R;
+  assert forall{pp : pp in gens | K!chi(pp)^3 eq chig(Norm(pp))};
   assert forall{pp : pp in gens | K!psi(pp)^2 * chig(Norm(pp)) eq K!chi(pp)};
 end procedure;
 
@@ -181,7 +178,12 @@ procedure test_quadratic_quotients()
 end procedure;
 
 chi := Chi();
-psi := Psi();
+psi := chi^2;
+assert Order(psi) eq 3 and Conductor(psi) eq 18*ZF;
+// psi o sigma = psi^-1; e.g. psi is zeta^4, zeta^8 at the primes above 11
+assert forall{pp : pp in PrimesUpTo(PREC, F : coprime_to := 30*ZF) |
+              K!psi(Conjugate(pp)) eq K!psi(pp)^-1};
+assert K!psi(((1+3*s)/2)*ZF) eq z^4 and K!psi(((1-3*s)/2)*ZF) eq z^8;
 test_character_relation(chi, psi);
 test_psi_field(psi);
 test_quadratic_quotients();
