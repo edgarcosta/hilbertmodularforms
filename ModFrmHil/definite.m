@@ -17,7 +17,7 @@ import "hecke.m" : please_report, pseudo_inverse, basis_is_honest, ComputeNewSub
 import "weight_rep.m" : FiniteModulusCharFromHeckeChar, is_paritious;
 import "precompute.m" : get_rids, get_tps;
 import !"Geometry/ModFrmHil/proj1.m" : residue_class_reps;
-import "hackobj.m" : HMF0;
+import "hackobj.m" : HMF0, TopAmbient;
 
 debug := false;
 
@@ -239,17 +239,22 @@ function big_hecke_matrix_field(M)
    * to the minimal field -- the big matrix is built once, before eigenform
    * extraction, and must stay consistent with its (undescended) blocks.
    *
-   * It is MEMOIZED on M because get_compositum_field builds a fresh Compositum
-   * on each call for order > 2, and Magma does not recognize independently
-   * constructed isomorphic number fields as equal: without memoization the
-   * several big-matrix call sites would each get a distinct field object and
+   * It is MEMOIZED on TopAmbient(M) because get_compositum_field builds a
+   * fresh Compositum on each call for order > 2, and Magma does not recognize
+   * independently constructed isomorphic number fields as equal: without
+   * memoization the big-matrix call sites, the subspaces and
+   * hecke_matrix_field would each get a distinct field object, and
    * InsertBlock/coercion between them would fail.
    */
-  if not assigned M`weight_base_field_twisted then
-    M`weight_base_field_twisted :=
-      get_compositum_field(M`weight_base_field, DirichletCharacter(M));
+  A := TopAmbient(M);
+  if not assigned A`weight_base_field_twisted then
+    if not assigned A`weight_base_field then
+      A`weight_base_field := M`weight_base_field;
+    end if;
+    A`weight_base_field_twisted :=
+      get_compositum_field(A`weight_base_field, DirichletCharacter(A));
   end if;
-  return M`weight_base_field_twisted;
+  return A`weight_base_field_twisted;
 end function;
 
 
@@ -747,6 +752,19 @@ function ProjectiveLineOrbits(P1, P1rep, d, unit_map, units, split_map : DoStabs
 
 end function;
 
+// Weight matrices live over the weight base field L, and the blocks they go
+// into live over big_hecke_matrix_field, the compositum of L with Q(zeta_d).
+// Implicit coercion and StrongCoerce can embed L into that compositum in
+// different ways, so every weight matrix must enter it via StrongCoerce, as in
+// HeckeOperatorDefiniteBig, or the invariant subspaces and the Hecke matrices
+// use different embeddings.
+function strong_coerce_weight_matrix(F, w)
+  if BaseRing(w) cmpeq F then
+    return w;
+  end if;
+  return StrongCoerceMatrix(F, w);
+end function;
+
 function twist_factor(PLD, gamma, x : F:=0)
   /*
    * inputs
@@ -834,6 +852,7 @@ function InvariantSpace(PLD, orbit_idx, weight_map, weight_dim, compositum_field
       // As such, we need to deal with it separately. 
       w := EltToShiftedHalfWeight(nrd_s, weight) * weight_map(s);
     end if;
+    w := strong_coerce_weight_matrix(F, w);
       
     V1 meet:= Kernel(w - twist_factor(PLD, s, x) * IdentityMatrix(F, weight_dim));
     if Rank(V1) eq 0 then break; end if;
@@ -1760,7 +1779,7 @@ function AtkinLehnerDefiniteBig(M, p)
 
                quat1 := units1[u]^-1 * tp_elt[l,k];
                // TODO abhijitm double check twist factor
-               InsertBlock(~Wp, weight_map(quat1), r, c);
+               InsertBlock(~Wp, strong_coerce_weight_matrix(F, weight_map(quat1)), r, c);
             end if;
 
          end if;
@@ -1991,7 +2010,7 @@ function DegeneracyMapBlock(M1, M2, Tp, sm : weight2trivchar:=false)
                if n ne 0 then 
                   quat1 := units1[elt_data[2]]^-1*Tp[l]; 
                   mat1 := ExtractBlock(B, (n-1)*w+1, (m-1)*w+1, w, w);
-                  mat1 +:= twist_factor(M1PLD, quat1, ProjectionMap(FD2[CFD2[m]], d1, Rd1, P1rep1))^-1 * weight_map(quat1);
+                  mat1 +:= twist_factor(M1PLD, quat1, ProjectionMap(FD2[CFD2[m]], d1, Rd1, P1rep1))^-1 * strong_coerce_weight_matrix(F, weight_map(quat1));
                   InsertBlock(~B, mat1, (n-1)*w+1, (m-1)*w+1);
                end if;
             end if;
