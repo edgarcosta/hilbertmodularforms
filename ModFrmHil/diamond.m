@@ -400,10 +400,15 @@ function HeckeCharacterSubspace(M, chi)
 
     K := BaseRing(M);
     Z_K := Integers(K);
-    // cl_K, cl_map := RayClassGroup(Level(M), [1..Degree(K)]);
-    // This should be enough since the restriction of the character to
-    // a Dirichlet character is always trivial, but the above is for debugging
-    cl_K, cl_map := ClassGroup(Z_K);
+    // The space M only sees the restriction of chi to (Z_K/N)^*: its forms
+    // have every central character on the narrow class group compatible with
+    // that restriction. Cut out the one of chi with the diamond operators at
+    // generators of the narrow class group. The wide class group is not
+    // enough: when the class number is 1 and the narrow class number is 2
+    // (e.g. Q(sqrt3)), chi and chi * sign have the same restriction, and only
+    // the diamond operator at a principal ideal without a totally positive
+    // generator tells them apart.
+    cl_K, cl_map := NarrowClassGroup(Z_K);
     if IsTrivial(cl_K) then
 	return M;
     end if;
@@ -454,6 +459,14 @@ function HeckeCharacterSubspace(M, chi)
 
     return M_sub;
 end function;
+
+intrinsic HeckeCharacterSubspace(M::ModFrmHil, chi::GrpHeckeElt) -> ModFrmHil
+{The subspace of the definite space M on which the diamond operators act by
+ the Hecke character chi. HilbertCuspForms(F, N, chi, k) only uses the
+ restriction of chi to (Z_F/N)^*, so over a field of narrow class number > 1 it
+ contains the forms of every character with that restriction.}
+  return HeckeCharacterSubspace(M, chi);
+end intrinsic;
 
 // These are only used for debugging purposes
 /*
