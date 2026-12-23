@@ -1,3 +1,22 @@
+// Coerce a character value y into the field P of the eigenvalues. P is often
+// a relative extension of Q(zeta_d), and the value lies in another cyclotomic
+// field (e.g. Q(zeta_3) when P is over Q(zeta_6)), which Magma does not coerce
+// into P directly: go through the base fields, where the cyclotomic fields
+// coerce into each other with zeta_m -> zeta_n^(n/m), as for the Hecke matrices.
+function coerce_character_value(y, P)
+  if Type(y) in [RngIntElt, FldRatElt] then
+    return P!y;
+  end if;
+  ok, z := IsCoercible(P, y);
+  if ok then
+    return z;
+  end if;
+  error if Type(P) notin [FldNum, FldCyc] or BaseField(P) cmpeq P
+             or Type(BaseField(P)) eq FldRat,
+    "Cannot coerce the character value", y, "into", P;
+  return P!coerce_character_value(y, BaseField(P));
+end function;
+
 procedure ExtendMultiplicativelyHelper(~coeffs, ~mfh_reps, M, N, k, chi, FourierCoeffMode)
   prime_ideals := PrimeIdeals(M);
   ideals := Ideals(M);
@@ -59,6 +78,10 @@ procedure ExtendMultiplicativelyHelper(~coeffs, ~mfh_reps, M, N, k, chi, Fourier
       end if;
     end if;
     
+    if not is_matrix_mode and Type(coeffs[pp]) notin [RngIntElt, FldRatElt] then
+      y := coerce_character_value(y, Parent(coeffs[pp]));
+    end if;
+
     // Compute coefficients for prime powers p^e
     ppe := pp;
     for e in [2..Floor(Log(Norm(pp), max_norm))] do
