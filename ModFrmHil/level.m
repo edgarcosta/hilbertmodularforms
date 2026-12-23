@@ -775,7 +775,9 @@ HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight
       MH := Htilde*M;
       if &and[MH[i] in Domain(mH) : i in [1..Nrows(Htilde)]] then
         MM := Matrix([mH(MH[i]) : i in [1..Nrows(Htilde)]]);
-        if ellU then
+        // For ell = oo, lambda is the element of negative norm; HeckeMatrix2
+        // records its norm, as on the fast path below.
+        if ellU or elleqoo then
           return MM, lambda;
         else
           return MM, _;
