@@ -13,6 +13,7 @@ H := HeckeCharacterGroup(N, [1, 2]);
 one := H!1;
 eta := [c : c in Elements(H) | not IsTrivial(c)][1];
 G := GradedRingOfHMFs(F, 30);
+HMFTracePrecomputation(G, [N]);
 
 // <weight, dim for one, dim for eta>
 for t in [<2, 0, 0>, <3, 0, 0>, <4, 2, 0>, <5, 0, 1>, <6, 4, 0>] do
@@ -23,6 +24,12 @@ for t in [<2, 0, 0>, <3, 0, 0>, <4, 2, 0>, <5, 0, 1>, <6, 4, 0>] do
   // wrong signature: the trace of every Hecke operator is 0
   bad := IsEven(t[1]) select eta else one;
   assert Trace(HMFSpace(G, N, k, bad), 1*ZF) eq 0;
+  if IsEven(t[1]) then
+    // the same for the trace recursion behind CuspFormBasisViaTrace, and the
+    // checker built on diamond operators
+    assert TraceRecurse(HMFSpace(G, N, k, bad), 1*ZF, 1*ZF) eq 0;
+    assert TraceChecker(HMFSpace(G, N, k, bad), 1*ZF) eq 0;
+  end if;
 end for;
 
 // right signature in odd weight is refused rather than answered wrongly

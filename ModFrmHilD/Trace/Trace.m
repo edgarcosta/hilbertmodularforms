@@ -561,6 +561,11 @@ intrinsic TraceChecker(Mk::ModFrmHilD, mm::RngOrdIdl) -> Any
   NN := Level(Mk);
   chi := Character(Mk)^(-1); // CHECKME: I think we want inverse here
   OK := Parent(chi)`TargetRing; // CHECKME: This is weird, but should produce coefficient ring for Hecke Character
+  // As in Trace: the formula does not see the signs of chi at the real
+  // places, and the space is zero when they do not match the weight.
+  if not IsGamma1EisensteinWeight(Character(Mk), k) then
+    return OK ! 0;
+  end if;
   F := BaseField(Mk);
   ZF := Integers(F);
   C,mC := ClassGroup(F); // class group
@@ -610,6 +615,11 @@ intrinsic TraceRecurse(Mk::ModFrmHilD, mm::RngOrdIdl, nn::RngOrdIdl) -> Any
 
   // mm = 0 or nn = 0 return 0
   if IsZero(mm) or IsZero(nn) then
+    return ZK ! 0;
+  end if;
+  // As in Trace: the formula does not see the signs of chi at the real
+  // places, and the space is zero when they do not match the weight.
+  if not IsGamma1EisensteinWeight(Character(Mk), k) then
     return ZK ! 0;
   end if;
 
