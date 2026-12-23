@@ -66,3 +66,16 @@ for tup in [<Factorization(11*ZF)[1][1], [3,3], 4>,
   assert Dimension(HeckeCharacterSubspace(M, good)) eq d;
   assert Dimension(HeckeCharacterSubspace(M, bad)) eq 0;
 end for;
+
+// The zero space returned for a character of the wrong signature behaves like
+// any other space: it is its own new subspace and its own projection, with no
+// newforms and 0 x 0 operators.
+one := HeckeCharacterGroup(1*ZF, [1,2])!1;
+M := HilbertCuspForms(F, 1*ZF, one, [3,3]);
+P := Factorization(2*ZF)[1][1];
+for S in [M, NewSubspace(M), HeckeCharacterSubspace(NewSubspace(M), one)] do
+  assert Dimension(S) eq 0;
+  assert #NewformDecomposition(S) eq 0;
+  assert NumberOfRows(HeckeOperator(S, P)) eq 0;
+  assert NumberOfRows(DiamondOperator(S, P)) eq 0;
+end for;

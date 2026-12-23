@@ -409,7 +409,9 @@ function HeckeCharacterSubspace(M, chi)
     // the diamond operator at a principal ideal without a totally positive
     // generator tells them apart.
     cl_K, cl_map := NarrowClassGroup(Z_K);
-    if IsTrivial(cl_K) then
+    // A zero space (e.g. the one HilbertCuspForms returns for a character of
+    // the wrong signature) is its own projection.
+    if IsTrivial(cl_K) or (assigned M`Dimension and M`Dimension eq 0) then
 	return M;
     end if;
     // Take prime ideals coprime to the level in the narrow classes of the
