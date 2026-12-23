@@ -36,6 +36,17 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
   if #p ne 0 then print "Warning : Narrow ray class groups have not been tested yet"; end if;
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
 
+  // The formula below does not see the signs of chi at the real places. When
+  // chi_v(-1) differs from (-1)^k at some real place the space is zero, but the
+  // formula returned the value for the other sign (wrong whenever h < h+, e.g.
+  // Q(sqrt 3) in weight [4,4] with the narrow class character).
+  if not IsGamma1EisensteinWeight(Character(Mk), k) then
+    return ZK ! 0;
+  end if;
+  // In odd weight the formula gives wrong, often fractional, values (Q(sqrt 7),
+  // level 1, weight [3,3]: 4/3 instead of 3).
+  require IsEven(k[1]): "Not implemented for odd weights";
+
   // Compute Trace[ T(mm) * P(aa) ] over representatives aa for the class group
   Tr := (1/#C) * &+[ chi( H[aa] ) * TraceProduct(Mk, mm, aa : precomp := precomp ) : aa in C ];
 
