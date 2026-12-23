@@ -870,7 +870,11 @@ HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight
       Zp := [matrix_of_action(alpha, weight, Gamma_datum) : alpha in alphas];
     end if;
   else
-  Zp := [matrix_of_induced_action(alpha, weight, Gamma_datum : hecke_matrix_field:=HeckeMatrixField) : alpha in alphas];
+  // alpha maps the component of Gammap to that of Gamma. The coset
+  // representatives of the two groups represent the same points of P^1(Z_F/N)
+  // but differ mod N by upper triangular matrices, whose diagonal the
+  // character sees: take those of Gammap on the left of alpha.
+  Zp := [matrix_of_induced_action(alpha, weight, Gamma_datum : hecke_matrix_field:=HeckeMatrixField, Xleft:=Gammap_datum) : alpha in alphas];
   end if;
 
   Y_Op := [];

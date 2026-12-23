@@ -234,7 +234,7 @@ function matrix_of_action(b, k, X : hecke_matrix_field:=0)
   end if;
 end function;
 
-function matrix_of_induced_action(b, k, X : hecke_matrix_field:=0)
+function matrix_of_induced_action(b, k, X : hecke_matrix_field:=0, Xleft:=0)
   /*********************************************************************
    * b::AlgAssVOrdElt - An element of a quaternion order O / F. 
    * k::SeqEnum[RngIntElt] - Weight of the space of modular forms being computed
@@ -281,10 +281,15 @@ function matrix_of_induced_action(b, k, X : hecke_matrix_field:=0)
   end if;
 
   r := #X`P1Elements;
+  // b may map the group of another datum Xleft to that of X (a Hecke
+  // operator between components): the coset representatives on the left of b
+  // are then those of Xleft. They represent the same points of P^1 as those
+  // of X, but differ mod N by upper triangular matrices that the character sees.
+  XL := Xleft cmpeq 0 select X else Xleft;
 
   blocks := [ZeroMatrix(R, dim_W) : _ in [1 .. r^2]];
   for u in X`P1Elements do
-    x := (CosetRepsByP1(X)[u][2]) * b;
+    x := (CosetRepsByP1(XL)[u][2]) * b;
     _, v := X`P1Rep(X`ResidueMap(x)[2], false, false);
 
     // this should now be in O_0(N) so we can apply weight_map_arch to it
@@ -296,7 +301,7 @@ function matrix_of_induced_action(b, k, X : hecke_matrix_field:=0)
 
     // X`CosetRepIdx[w] gives the index of the coset corresponding to the 
     // element w of P1(ZF/N). 
-    row_major_idx := r * (CosetRepsByP1(X)[u][1] - 1) + CosetRepsByP1(X)[v][1];
+    row_major_idx := r * (CosetRepsByP1(XL)[u][1] - 1) + CosetRepsByP1(X)[v][1];
     // print row_major_idx;
 
     if is_par_wt_2(k) and IsTrivial(X`Character) then
