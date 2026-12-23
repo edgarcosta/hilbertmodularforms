@@ -71,6 +71,26 @@ function FiniteModulusCharFromHeckeChar(chi)
   return psi;
 end function;
 
+declare attributes FldNum : InducedModuleFields;
+
+// The field of the induced module: the compositum of the splitting field K
+// and Q(zeta_d). Compositum builds a new field on each call, and matrices over
+// distinct copies cannot be multiplied, so it is built once per K and d (the
+// generator matrices of one group, and those of the two groups of a Hecke
+// matrix, must share it).
+function induced_module_field(K, d)
+  if Type(K) ne FldNum then
+    return Compositum(K, CyclotomicField(d));
+  end if;
+  if not assigned K`InducedModuleFields then
+    K`InducedModuleFields := AssociativeArray();
+  end if;
+  if not IsDefined(K`InducedModuleFields, d) then
+    K`InducedModuleFields[d] := Compositum(K, CyclotomicField(d));
+  end if;
+  return K`InducedModuleFields[d];
+end function;
+
 function weight_map_arch(b, n : m:=[0 : _ in #n], chi:=0, residue_map:=0, K:=0, splittings:=0, hecke_matrix_field:=0)
   // b::AlgQuatElt or AlgAssVOrdElt
   // n::SeqEnum[RngIntElt]
@@ -153,9 +173,10 @@ function weight_map_arch(b, n : m:=[0 : _ in #n], chi:=0, residue_map:=0, K:=0, 
       // embedded properly. If the order of chi is 2 then we just multiply
       // by the value.
       if Order(chi) gt 2 then
-        // in this case, we expect hecke_matrix_field to be given
-        // to us, so we don't need to find it ourselves
-        assert hecke_matrix_field cmpne 0;
+        // the field of the induced module, unless the caller gives one
+        if hecke_matrix_field cmpeq 0 then
+          hecke_matrix_field := induced_module_field(K, Order(chi));
+        end if;
         // the character should be evaluated on the bottom right entry
         M := psi(b_mod_N[1][1]) * StrongCoerceMatrix(hecke_matrix_field, M);
       else
@@ -256,7 +277,7 @@ function matrix_of_induced_action(b, k, X : hecke_matrix_field:=0)
     R := Integers();
   else
     _, K, _ := Splittings(Parent(b));
-    R := Compositum(K, CyclotomicField(Order(X`Character)));
+    R := induced_module_field(K, Order(X`Character));
   end if;
 
   r := #X`P1Elements;
