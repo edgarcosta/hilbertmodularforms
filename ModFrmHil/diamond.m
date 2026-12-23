@@ -148,6 +148,16 @@ function operator(M, p, op)
                                     DirichletCharacter(M) :
                                     UseAtkinLehner);
                        p_reps := []; // AL doesn't use p_reps
+        when "Diamond" : Tp_big := HeckeMatrix2(
+                                    Gamma,
+                                    N,
+                                    p,
+                                    Weight(M),
+                                    DirichletCharacter(M) :
+                                    Diamond);
+                       // normalized as DiamondOperatorDefiniteBig
+                       Tp_big /:= Norm(p)^CentralCharacter(M);
+                       p_reps := [];
       end case;
     end if;
     bm, bmi := basis_matrix(M);
@@ -418,8 +428,7 @@ function HeckeCharacterSubspace(M, chi)
     //  - A principal ideal (a) acts on every part by the same scalar, whatever
     //    the signs of a, so the diamond operators at generators of the wide
     //    class group separate the parts. With class number 1, M is the part
-    //    of chi, and no diamond operator is needed (the indefinite method
-    //    has none).
+    //    of chi, and no diamond operator is needed.
     if not IsGamma1EisensteinWeight(chi, Weight(M)) then
 	M_sub := HMF0(BaseField(M), N, 1*Z_K, chi, Weight(M), CentralCharacter(M));
 	M_sub`Dimension := 0;
@@ -434,8 +443,6 @@ function HeckeCharacterSubspace(M, chi)
     if IsTrivial(cl_K) then
 	return M;
     end if;
-    error if not IsDefinite(M),
-	"Projecting onto a character over a field of class number > 1 needs diamond operators, which are not implemented for the indefinite method";
     // Take prime ideals coprime to the level in the classes of the generators.
     Js := [];
     for i in [1..Ngens(cl_K)] do
@@ -502,8 +509,7 @@ intrinsic HeckeCharacterSubspace(M::ModFrmHil, chi::GrpHeckeElt) -> ModFrmHil
 {The subspace of M on which the diamond operators act by the Hecke character
  chi. HilbertCuspForms(F, N, chi, k) only uses the restriction of chi to
  (Z_F/N)^*, so over a field of class number > 1 it contains the forms of every
- character with that restriction and the signature of the weight. For the
- indefinite method this needs class number 1.}
+ character with that restriction and the signature of the weight.}
   return HeckeCharacterSubspace(M, chi);
 end intrinsic;
 

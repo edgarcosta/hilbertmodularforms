@@ -2,7 +2,7 @@
 // of the parts for the characters with the same restriction to (Z_F/N)^* and
 // the signature of the weight, which differ by characters of the wide class
 // group. With class number 1 it is the part of chi, so the projection needs no
-// diamond operator (the indefinite method has none). It used to fail with
+// diamond operator. It used to fail with
 // "Variable 'Tp_big' has not been initialized".
 //
 // Q(sqrt 3) (h = 1, h+ = 2), level P13, algebra ramified at P13 and one real

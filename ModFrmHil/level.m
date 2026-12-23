@@ -224,11 +224,13 @@ FindGammas := function(Ol, Gamma : Bound := 100);
   return foundgammas, cosets;
 end function;
 
-intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := false, HeckeMatrixField:=0) -> AlgMatElt, Any
+intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := false, HeckeMatrixField:=0, Diamond := false) -> AlgMatElt, Any
   {Computes the matrix of the Hecke operator T_ell acting on H^1 of the induced module from level N. 
    In the Hecke operator case, also returns the norm ell element lambda used to compute the matrix.
    These are the analogues of  (1 0 \\ 0 ell) in the classical theory, and are used if the 
    weight is nonparitious.
+   With Diamond, ell is an ideal of the base field coprime to the level and the discriminant,
+   and the matrix is that of the diamond operator <ell>.
   }
 
   O := Gamma`BaseRing;
@@ -274,7 +276,9 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
     Gamma`HardHeckeMatrices_new := AssociativeArray();
   end if;
 
-  if elleqoo and IsDefined(Gamma`HeckeMatrixoo_new, <N, weight, HeckeCharLabel(chi)>) then
+  if Diamond then
+    // not cached
+  elif elleqoo and IsDefined(Gamma`HeckeMatrixoo_new, <N, weight, HeckeCharLabel(chi)>) then
     vprint ModFrmHil, 2: "Recalling saved matrix! ...... ";
     return Gamma`HeckeMatrixoo_new[<N, weight, HeckeCharLabel(chi)>];
   elif (not elleqoo) and IsDefined(
@@ -283,9 +287,11 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
     return Explode(Gamma`HardHeckeMatrices_new[<N, weight, HeckeCharLabel(chi), ell, UseAtkinLehner>]);
   end if;
     
-  require not UseAtkinLehner or Valuation(Discriminant(O)*N, ell) gt 0 :
+  require not Diamond or (not UseAtkinLehner and ell + Discriminant(O)*N eq 1*Z_F) :
+    "The ideal of a diamond operator must be coprime to the level and the discriminant";
+  require Diamond or not UseAtkinLehner or Valuation(Discriminant(O)*N, ell) gt 0 :
     "Atkin-Lehner involution only applies when ell divides D*N";
-  if not elleqoo and Valuation(Discriminant(B),ell) gt 0 then
+  if not elleqoo and not Diamond and Valuation(Discriminant(B),ell) gt 0 then
     require UseAtkinLehner : 
       "Hecke operator not defined when ell divides D; use Atkin-Lehner operator instead";
   end if;
@@ -359,7 +365,7 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
   assert rids[4];
 
   ridsbasis := 0;
-  if elleqoo then
+  if elleqoo or Diamond then
     fakell := 1*Z_F;
   else
     fakell := ell;
@@ -485,7 +491,11 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
     assert not inSupport;
   end if;
 
-  if elleqoo then
+  if Diamond then
+    // <ell> multiplies the right ideal classes by the central ideal ell,
+    // which moves their norms by ell^2.
+    t := 2*(ell@@mClF);
+  elif elleqoo then
     alpha := ElementOfNormMinusOne(O);
     t := ideal<Z_F | Norm(alpha)>@@mClF;
   elif UseAtkinLehner and ell + Discriminant(O)*N eq ell then
@@ -499,7 +509,7 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
   assert inNormSupport or #O`RightIdealClasses[ridsbasis][3] eq 1 or
            &*[Discriminant(O`RightIdealClasses[ridsbasis][3][1] meet O`RightIdealClasses[ridsbasis][3][i]) : 
                                       i in [2..#O`RightIdealClasses[ridsbasis][3]]] + fakell eq 1*Z_F;
-  if not elleqoo and Valuation(Discriminant(B),ell) eq 0 then
+  if not elleqoo and not Diamond and Valuation(Discriminant(B),ell) eq 0 then
     P1ell, P1ellrep := GetOrMakeP1(Gamma, ell);
 
     if not inNormSupport then
@@ -553,8 +563,8 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
       M2ell, phiell, mFell := pMatrixRing(leftOrder, ell);
       _, iotaell := ResidueMatrixRing(leftOrder, ell);
     end if;
-    Mblock, lambda := HeckeMatrix1(O, N, ell, ind, indp, ridsbasis, iotaell, weight, chi : ellAL:=UseAtkinLehner, HeckeMatrixField:=HeckeMatrixField);
-    empty_lambda_nms := (UseAtkinLehner or inNormSupport or (Mblock cmpeq []));
+    Mblock, lambda := HeckeMatrix1(O, N, ell, ind, indp, ridsbasis, iotaell, weight, chi : ellAL:=UseAtkinLehner, HeckeMatrixField:=HeckeMatrixField, Diamond:=Diamond);
+    empty_lambda_nms := (Diamond or UseAtkinLehner or inNormSupport or (Mblock cmpeq []));
     if not empty_lambda_nms then
       Append(~lambda_nms, Norm(lambda));
     end if;
@@ -571,7 +581,9 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
     end if;
   end for;
 
-  if elleqoo then
+  if Diamond then
+    // not cached
+  elif elleqoo then
     Gamma`HeckeMatrixoo_new[<N, weight, HeckeCharLabel(chi)>] := M;
   elif UseAtkinLehner or (ell + Discriminant(O)/Discriminant(B)*N eq ell) then
     Gamma`HardHeckeMatrices_new[<N, weight, HeckeCharLabel(chi), ell, UseAtkinLehner>] := <M, lambda_nms>;
@@ -585,7 +597,7 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
   end if;
 end intrinsic;
 
-HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight, chi : ellAL := false, HeckeMatrixField:=0);
+HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight, chi : ellAL := false, HeckeMatrixField:=0, Diamond := false);
   // Initialization.
   Gamma_mother := O_mother`FuchsianGroup;
   assert O_mother`RightIdealClasses[ridsbasis][4];
@@ -611,8 +623,8 @@ HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight
   end if;
 
   elleqoo := ell cmpeq "Infinity";
-  ellU := not elleqoo and ell + Discriminant(O)/Discriminant(B)*N eq ell;
-  inNormSupport := not elleqoo and (iotaell cmpeq [] or 
+  ellU := not elleqoo and not Diamond and ell + Discriminant(O)/Discriminant(B)*N eq ell;
+  inNormSupport := not elleqoo and not Diamond and (iotaell cmpeq [] or 
     Gcd(Integers()!Norm(ell),Integers()!Norm(rids[1][ind]*rids[1][indp])) ne 1);
 
   U, _, m := Group(Gamma);
@@ -670,6 +682,18 @@ HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight
     NNlambda := Numerator(NNlambda)*Denominator(NNlambda);
 
     ooinNormSupport := Gcd(NNlambda,Integers()!Norm(rids[1][ind]*rids[1][indp])) ne 1;
+  elif Diamond then
+    // <ell> sends the component of J to that of Jp: lambda is a totally positive
+    // generator of Jp * J^-1 * ell, a single coset, like the operator at infinity.
+    P1ell := [Infinity()];
+    numP1 := 1;
+    ellcosets := [B!1];
+    bl, lambda := IsPrincipal(JJp*rideal<O | Generators(ell)>, Gammap : Strict := true);
+    assert bl;
+    // in B: its norm is not a unit, so it has no inverse in the order
+    lambda := B!eichlerize(lambda, Gammap_datum);
+    alphas := [lambda];
+    ooinNormSupport := false;
   else
     ooinNormSupport := false;
   end if;
@@ -678,8 +702,8 @@ HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight
   // (1) ell = oo and the representative element of negative norm is not coprime;
   // (2) ell divides N (but not ell divides D)--this includes the Hecke operator case
   //     ellU and the Atkin-Lehner case ellAL.
-  if (elleqoo and ooinNormSupport) or (ellAL and Valuation(N,ell) gt 0) or ellU then
-    if elleqoo then
+  if (elleqoo and ooinNormSupport) or (ellAL and Valuation(N,ell) gt 0) or ellU or Diamond then
+    if elleqoo or Diamond then
       numP1 := 1;
     elif ellAL then
       numP1 := 1;
@@ -747,7 +771,7 @@ HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight
         Y_Opi := [];
 
         for j in [1..numP1] do
-          if elleqoo or ellAL then
+          if elleqoo or ellAL or Diamond then
             c := 1;
           else
             iotadelta := iotaell(alphas[j]*liftsik);
