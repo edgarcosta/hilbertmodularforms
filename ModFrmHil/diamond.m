@@ -132,8 +132,12 @@ function operator(M, p, op)
                        // M`hecke_matrix_field is the relative K(sqrt(z)) +/- extension,
                        // which is the WRONG field for the induced H^1 action and makes
                        // the coefficient module inconsistent (y * Zp fails).
-                       // Normalize p_reps to always be a list
-                       if Type(p_reps) ne SeqEnum then
+                       // Normalize p_reps to always be a list. HeckeMatrix2
+                       // returns no second value when it finds no norm-p
+                       // elements (p in the norm support of the ideal classes).
+                       if not assigned p_reps then
+                         p_reps := [];
+                       elif Type(p_reps) ne SeqEnum then
                          p_reps := [p_reps];
                        end if;
         when "AL"    : Tp_big := HeckeMatrix2(
@@ -144,6 +148,16 @@ function operator(M, p, op)
                                     DirichletCharacter(M) :
                                     UseAtkinLehner);
                        p_reps := []; // AL doesn't use p_reps
+        when "Diamond" : Tp_big := HeckeMatrix2(
+                                    Gamma,
+                                    N,
+                                    p,
+                                    Weight(M),
+                                    DirichletCharacter(M) :
+                                    Diamond);
+                       // normalized as DiamondOperatorDefiniteBig
+                       Tp_big /:= Norm(p)^CentralCharacter(M);
+                       p_reps := [];
       end case;
     end if;
     bm, bmi := basis_matrix(M);
@@ -400,16 +414,52 @@ function HeckeCharacterSubspace(M, chi)
 
     K := BaseRing(M);
     Z_K := Integers(K);
-    // cl_K, cl_map := RayClassGroup(Level(M), [1..Degree(K)]);
-    // This should be enough since the restriction of the character to
-    // a Dirichlet character is always trivial, but the above is for debugging
+    N := Level(M);
+    // A zero space (e.g. the one HilbertCuspForms returns for a character of
+    // the wrong signature) is its own projection.
+    if assigned M`Dimension and M`Dimension eq 0 then
+	return M;
+    end if;
+    // The space M only sees the restriction psi of its character to
+    // (Z_K/N)^*. It is the sum of the parts for the characters with
+    // restriction psi and the signature of the weight; any two of these
+    // differ by a character of the wide class group.
+    //  - A character of the wrong signature has no forms here.
+    //  - A principal ideal (a) acts on every part by the same scalar, whatever
+    //    the signs of a, so the diamond operators at generators of the wide
+    //    class group separate the parts. With class number 1, M is the part
+    //    of chi, and no diamond operator is needed.
+    if not IsGamma1EisensteinWeight(chi, Weight(M)) then
+	M_sub := HMF0(BaseField(M), N, 1*Z_K, chi, Weight(M), CentralCharacter(M));
+	M_sub`Dimension := 0;
+	return M_sub;
+    end if;
+    chi0 := DirichletCharacter(M);
+    if Type(chi0) eq GrpHeckeElt and Parent(chi0) eq Parent(chi) then
+	error if Norm(Conductor(DirichletRestriction(chi^-1 * chi0))) ne 1,
+	    "The character must agree with the character of the space on (Z_F/N)^*";
+    end if;
     cl_K, cl_map := ClassGroup(Z_K);
     if IsTrivial(cl_K) then
 	return M;
     end if;
-    Js := [cl_map(cl_K.i) : i in [1..Ngens(cl_K)]];
-    // We make sure these are coprime to the level
-    Js := [CoprimeRepresentative(J, Level(M))*J : J in Js];
+    // Take prime ideals coprime to the level in the classes of the generators.
+    Js := [];
+    for i in [1..Ngens(cl_K)] do
+      found := false;
+      p := 1;
+      while not found do
+        p := NextPrime(p);
+        for fac in Factorization(p*Z_K) do
+          P := fac[1];
+          if IsCoprime(P, N) and P @@ cl_map eq cl_K.i then
+            Append(~Js, P);
+            found := true;
+            break;
+          end if;
+        end for;
+      end while;
+    end for;
     dJs := [<J, DiamondOperator(M,J)> : J in Js];
 
     // checking that the operators commute with the other Hecke operators
@@ -454,6 +504,14 @@ function HeckeCharacterSubspace(M, chi)
 
     return M_sub;
 end function;
+
+intrinsic HeckeCharacterSubspace(M::ModFrmHil, chi::GrpHeckeElt) -> ModFrmHil
+{The subspace of M on which the diamond operators act by the Hecke character
+ chi. HilbertCuspForms(F, N, chi, k) only uses the restriction of chi to
+ (Z_F/N)^*, so over a field of class number > 1 it contains the forms of every
+ character with that restriction and the signature of the weight.}
+  return HeckeCharacterSubspace(M, chi);
+end intrinsic;
 
 // These are only used for debugging purposes
 /*
