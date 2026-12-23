@@ -254,8 +254,13 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
     // convention, as a trivial character object whose parent is a different
     // (isomorphic) HeckeCharacterGroup instance; in both cases use H.0.
     chi := H.0;
-  else
-    assert Parent(chi) eq H;
+  elif Parent(chi) ne H then
+    // chi comes from the full level of the space, while N here is that level
+    // divided by the discriminant of the quaternion algebra. Restrict chi to
+    // the character group of N; this needs its conductor to divide N.
+    require N subset Conductor(chi) :
+      "The conductor of the character must divide the level divided by the discriminant";
+    chi := Restrict(chi, H);
   end if;
 
   FeqQQ := F cmpeq Rationals();
@@ -770,7 +775,9 @@ HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight
       MH := Htilde*M;
       if &and[MH[i] in Domain(mH) : i in [1..Nrows(Htilde)]] then
         MM := Matrix([mH(MH[i]) : i in [1..Nrows(Htilde)]]);
-        if ellU then
+        // For ell = oo, lambda is the element of negative norm; HeckeMatrix2
+        // records its norm, as on the fast path below.
+        if ellU or elleqoo then
           return MM, lambda;
         else
           return MM, _;
