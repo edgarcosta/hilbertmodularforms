@@ -358,13 +358,37 @@ end function;
 // These are the operators denoted by P(J) in [Voight]
 // and by S(J) in [Shimura]
 
+// Returns a totally positive y such that y*J is coprime to N, so that y*J lies
+// in the narrow class of J. CoprimeRepresentative alone can return y of mixed
+// sign, which moves y*J to another narrow class when no unit has the signs of y.
+function narrow_coprime_representative(J, N)
+    y := CoprimeRepresentative(J, N);
+    if IsTotallyPositive(y) then
+	return y;
+    end if;
+    // Multiply by z = 1 + n with n in N and the signs of y: z is a unit mod N,
+    // so y*z*J is still coprime to N, and y*z is totally positive.
+    signs := RealSigns(y);
+    B := Basis(N);
+    bound := 1;
+    while true do
+	for c in CartesianPower([-bound..bound], #B) do
+	    z := 1 + &+[c[i]*B[i] : i in [1..#B]];
+	    if z ne 0 and RealSigns(z) eq signs then
+		return y*z;
+	    end if;
+	end for;
+	bound *:= 2;
+    end while;
+end function;
+
 intrinsic DiamondOperator(M::ModFrmHil, J::RngOrdIdl) -> AlgMatElt
 {Returns the matrix representing the diamond operator <J> on M.}
 
     // require IsCoprime(J, Level(M)) : "Ideal representative should be coprime to the level";
-    // better - we just make it coprime;
+    // better - we just make it coprime, keeping its narrow class;
 
-    J := CoprimeRepresentative(J, Level(M))*J;
+    J := narrow_coprime_representative(J, Level(M))*J;
 /*
     F_weight := getWeightBaseField(M);
 
