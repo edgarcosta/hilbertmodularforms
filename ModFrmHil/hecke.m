@@ -1139,6 +1139,14 @@ intrinsic SetRationalBasis(M::ModFrmHil)
     M`Hecke[P] := <cob * TP * cob_inv, p_reps>;
   end for;
 
+  // The cached Hecke algebra (and its generator) is in the old basis.
+  // hecke_algebra only notices a change of field, which does not happen when
+  // the minimal field is the field the matrices already live over (parallel
+  // weight 2 with a nebentypus of order > 2, both Q(zeta_d)).
+  if assigned M`hecke_algebra then
+    delete M`hecke_algebra;
+  end if;
+
   if not M`hecke_matrix_field_is_minimal then
     H := minimal_hecke_matrix_field(M);
     M`hecke_matrix_field := H;
