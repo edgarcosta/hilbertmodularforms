@@ -42,18 +42,27 @@ for tup in [<[2,2], 2, 0>, <[4,4], 8, 4>] do
 end for;
 
 // Q(sqrt3): class number 1, narrow class number 2, eta of signature (-,-).
-// At a prime of norm 11, only one of 1 and eta has the signature of k.
+// The trivial character and eta have the same restriction to (Z_F/N)^*, so
+// IsCompatibleWeight, which only checks units, accepts both; only the one
+// whose signature is sign^k has forms, and HilbertCuspForms returns the zero
+// space for the other.
+// The space for the compatible one still contains the forms of both, and
+// projecting it onto the incompatible one must give 0. The generator (w) of
+// the nontrivial narrow class is coprime to the prime of norm 11 but not to
+// the levels (w) and (w+3), where it has to be replaced by a prime ideal
+// coprime to the level in the same narrow class.
 F<w> := NumberField(x^2-3);
 ZF := Integers(F);
-N := Factorization(11*ZF)[1][1];
-one, eta := trivial_and_eta(F, N);
-for tup in [<[3,3], 0, 4>, <[4,4], 10, 0>] do
-  k, d1, deta := Explode(tup);
-  for c in [<one, d1>, <eta, deta>] do
-    chi, d := Explode(c);
-    assert IsCompatibleWeight(chi, k);
-    M := HilbertCuspForms(F, N, chi, k);
-    assert Dimension(M) eq d1 + deta;
-    assert Dimension(HeckeCharacterSubspace(M, chi)) eq d;
-  end for;
+for tup in [<Factorization(11*ZF)[1][1], [3,3], 4>,
+            <Factorization(11*ZF)[1][1], [4,4], 10>,
+            <ideal<ZF | w>, [3,3], 2>,
+            <ideal<ZF | w+3>, [4,4], 10>] do
+  N, k, d := Explode(tup);
+  one, eta := trivial_and_eta(F, N);
+  good, bad := Explode(IsEven(k[1]) select [one, eta] else [eta, one]);
+  assert IsCompatibleWeight(bad, k) and IsCompatibleWeight(good, k);
+  assert Dimension(HilbertCuspForms(F, N, bad, k)) eq 0;
+  M := HilbertCuspForms(F, N, good, k);
+  assert Dimension(HeckeCharacterSubspace(M, good)) eq d;
+  assert Dimension(HeckeCharacterSubspace(M, bad)) eq 0;
 end for;

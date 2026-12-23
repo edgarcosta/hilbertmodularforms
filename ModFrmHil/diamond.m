@@ -412,9 +412,27 @@ function HeckeCharacterSubspace(M, chi)
     if IsTrivial(cl_K) then
 	return M;
     end if;
-    Js := [cl_map(cl_K.i) : i in [1..Ngens(cl_K)]];
-    // We make sure these are coprime to the level
-    Js := [CoprimeRepresentative(J, Level(M))*J : J in Js];
+    // Take prime ideals coprime to the level in the narrow classes of the
+    // generators. Making cl_map(cl_K.i) coprime with CoprimeRepresentative
+    // would multiply it by an element that need not be totally positive,
+    // which can move it to another narrow class (even to the trivial one).
+    N := Level(M);
+    Js := [];
+    for i in [1..Ngens(cl_K)] do
+      found := false;
+      p := 1;
+      while not found do
+        p := NextPrime(p);
+        for fac in Factorization(p*Z_K) do
+          P := fac[1];
+          if IsCoprime(P, N) and P @@ cl_map eq cl_K.i then
+            Append(~Js, P);
+            found := true;
+            break;
+          end if;
+        end for;
+      end while;
+    end for;
     dJs := [<J, DiamondOperator(M,J)> : J in Js];
 
     // checking that the operators commute with the other Hecke operators
