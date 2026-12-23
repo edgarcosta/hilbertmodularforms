@@ -1910,7 +1910,7 @@ function space_with_level(M, N, Nnew)
     if chi_res cmpeq 1 then
       M1 := HilbertCuspForms(F, N, k);
     else
-      M1 := HilbertCuspForms(F, N, chi_res, k);
+      M1 := HilbertCuspForms(F, N, chi_res, k : Project:=false);
     end if;
     if not assigned M1`QuaternionOrder and assigned M`QuaternionOrder
        and IsSuitableQuaternionOrder(M`QuaternionOrder, M1)

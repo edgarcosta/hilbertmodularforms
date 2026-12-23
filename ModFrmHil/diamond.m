@@ -396,6 +396,9 @@ end intrinsic;
 
 // Here M is a ModFrmHil (HibertCuspForms(M))
 // Currently just works for trivial weight.
+// Set on the space returned by HeckeCharacterSubspace(M, chi): <chi, M>.
+declare attributes ModFrmHil : CharacterProjection;
+
 function HeckeCharacterSubspace(M, chi)
 
     K := BaseRing(M);
@@ -409,7 +412,9 @@ function HeckeCharacterSubspace(M, chi)
     // the diamond operator at a principal ideal without a totally positive
     // generator tells them apart.
     cl_K, cl_map := NarrowClassGroup(Z_K);
-    if IsTrivial(cl_K) then
+    // A zero space (e.g. the one HilbertCuspForms returns for a character of
+    // the wrong signature) is its own projection.
+    if IsTrivial(cl_K) or (assigned M`Dimension and M`Dimension eq 0) then
 	return M;
     end if;
     // Take prime ideals coprime to the level in the narrow classes of the
@@ -467,6 +472,7 @@ function HeckeCharacterSubspace(M, chi)
 
     M_sub`Ambient := M;
     M_sub`Dimension := dim;
+    M_sub`CharacterProjection := <chi, M>;
     if assigned M`is_new then
       M_sub`is_new := M`is_new;
     end if;
