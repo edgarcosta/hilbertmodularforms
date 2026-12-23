@@ -404,25 +404,39 @@ function HeckeCharacterSubspace(M, chi)
 
     K := BaseRing(M);
     Z_K := Integers(K);
-    // The space M only sees the restriction of chi to (Z_K/N)^*: its forms
-    // have every central character on the narrow class group compatible with
-    // that restriction. Cut out the one of chi with the diamond operators at
-    // generators of the narrow class group. The wide class group is not
-    // enough: when the class number is 1 and the narrow class number is 2
-    // (e.g. Q(sqrt3)), chi and chi * sign have the same restriction, and only
-    // the diamond operator at a principal ideal without a totally positive
-    // generator tells them apart.
-    cl_K, cl_map := NarrowClassGroup(Z_K);
+    N := Level(M);
     // A zero space (e.g. the one HilbertCuspForms returns for a character of
     // the wrong signature) is its own projection.
-    if IsTrivial(cl_K) or (assigned M`Dimension and M`Dimension eq 0) then
+    if assigned M`Dimension and M`Dimension eq 0 then
 	return M;
     end if;
-    // Take prime ideals coprime to the level in the narrow classes of the
-    // generators. Making cl_map(cl_K.i) coprime with CoprimeRepresentative
-    // would multiply it by an element that need not be totally positive,
-    // which can move it to another narrow class (even to the trivial one).
-    N := Level(M);
+    // The space M only sees the restriction psi of its character to
+    // (Z_K/N)^*. It is the sum of the parts for the characters with
+    // restriction psi and the signature of the weight; any two of these
+    // differ by a character of the wide class group.
+    //  - A character of the wrong signature has no forms here.
+    //  - A principal ideal (a) acts on every part by the same scalar, whatever
+    //    the signs of a, so the diamond operators at generators of the wide
+    //    class group separate the parts. With class number 1, M is the part
+    //    of chi, and no diamond operator is needed (the indefinite method
+    //    has none).
+    if not IsGamma1EisensteinWeight(chi, Weight(M)) then
+	M_sub := HMF0(BaseField(M), N, 1*Z_K, chi, Weight(M), CentralCharacter(M));
+	M_sub`Dimension := 0;
+	return M_sub;
+    end if;
+    chi0 := DirichletCharacter(M);
+    if Type(chi0) eq GrpHeckeElt and Parent(chi0) eq Parent(chi) then
+	error if Norm(Conductor(DirichletRestriction(chi^-1 * chi0))) ne 1,
+	    "The character must agree with the character of the space on (Z_F/N)^*";
+    end if;
+    cl_K, cl_map := ClassGroup(Z_K);
+    if IsTrivial(cl_K) then
+	return M;
+    end if;
+    error if not IsDefinite(M),
+	"Projecting onto a character over a field of class number > 1 needs diamond operators, which are not implemented for the indefinite method";
+    // Take prime ideals coprime to the level in the classes of the generators.
     Js := [];
     for i in [1..Ngens(cl_K)] do
       found := false;
@@ -485,10 +499,11 @@ function HeckeCharacterSubspace(M, chi)
 end function;
 
 intrinsic HeckeCharacterSubspace(M::ModFrmHil, chi::GrpHeckeElt) -> ModFrmHil
-{The subspace of the definite space M on which the diamond operators act by
- the Hecke character chi. HilbertCuspForms(F, N, chi, k) only uses the
- restriction of chi to (Z_F/N)^*, so over a field of narrow class number > 1 it
- contains the forms of every character with that restriction.}
+{The subspace of M on which the diamond operators act by the Hecke character
+ chi. HilbertCuspForms(F, N, chi, k) only uses the restriction of chi to
+ (Z_F/N)^*, so over a field of class number > 1 it contains the forms of every
+ character with that restriction and the signature of the weight. For the
+ indefinite method this needs class number 1.}
   return HeckeCharacterSubspace(M, chi);
 end intrinsic;
 
