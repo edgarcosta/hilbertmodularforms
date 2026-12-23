@@ -43,9 +43,6 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
   if not IsGamma1EisensteinWeight(Character(Mk), k) then
     return ZK ! 0;
   end if;
-  // In odd weight the formula gives wrong, often fractional, values (Q(sqrt 7),
-  // level 1, weight [3,3]: 4/3 instead of 3).
-  require IsEven(k[1]): "Not implemented for odd weights";
 
   // Compute Trace[ T(mm) * P(aa) ] over representatives aa for the class group
   Tr := (1/#C) * &+[ chi( H[aa] ) * TraceProduct(Mk, mm, aa : precomp := precomp ) : aa in C ];
@@ -95,6 +92,19 @@ end function;
 
 
 
+// The weight factor Norm(D_{k-2}) of an elliptic term, where
+// sum_j D_j T^j = 1/(1 - t*T + n*T^2). WeightFactor gives the generating series
+// for even k only (HilbertSeriesCusp counts even weights), so odd weights
+// compute it here.
+function weight_factor(n, t, k)
+  Dm2, Dm1 := Explode([Parent(t) | 1, t]);  // D_0, D_1
+  if k eq 2 then return Norm(Dm2); end if;
+  for j in [2..k-2] do
+    Dm2, Dm1 := Explode([Dm1, t*Dm1 - n*Dm2]);
+  end for;
+  return Norm(Dm1);
+end function;
+
 ///////////////////////////////// ModFrmHilD: TraceProduct ////////////////////////////////////////////
 
 intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp := false) -> RngElt
@@ -141,7 +151,7 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
   Sumterm := ZK ! 0;
   for data in Indexforsum do
     t, n := Explode(data);
-    wk := Coefficient(WeightFactor(n,t,k[1]+2),k[1]); // Weight Factor
+    wk := weight_factor(n, t, k[1]); // Weight Factor
     // Embedding numbers
     if precomp then
       emb := precomp_embedding_number_over_unit_index(M, data, NN, aa);
@@ -311,7 +321,11 @@ intrinsic ConstantTerm(Mk::ModFrmHilD, mm::RngOrdIdl) -> RngElt
   C0 := h * Norm(NN) * Abs(DedekindZetaExact(F,-1)) / 2^(n-1); // Thanks for Zeta(F,-1)!
   C0 *:= &*[ i-1 : i in k ];
   C0 *:= &*( [1] cat [1 + Norm(p[1])^(-1) : p in Factorization(NN)] );
-  C0 *:= Norm(mm) ^ ( k[1] div 2 - 1 ); // Normalization factor
+  C0 *:= Norm(aa) ^ ( k[1] - 2 ); // Normalization factor: Norm(mm)^((k-2)/2), also for odd k
+  // The scalar b with (b) = aa acts as the diamond operator <aa>, by chi(aa).
+  // chi has conductor 1, so on principal ideals it only sees the signs of b:
+  // it is 1 in even weight (signature) but can be -1 in odd weight.
+  C0 *:= Character(Mk)(aa);
 
   return C0;
 end intrinsic;

@@ -1,7 +1,8 @@
 // The trace formula does not see the signs of the character at the real
 // places. Over Q(sqrt 3) (h = 1, h+ = 2) it gave the narrow class character eta
 // the dimension of the trivial character in even weight, and returned 1/3 and
-// 4/3 in odd weight, so CuspDimension failed with "Illegal coercion".
+// 4/3 in odd weight, so CuspDimension failed with "Illegal coercion". (Odd
+// weight also needed the elliptic terms; see trace_odd_weight.m.)
 // Expected values are the dimensions of the chi-parts of the builtin spaces.
 
 R<x> := PolynomialRing(Rationals());
@@ -32,11 +33,6 @@ for t in [<2, 0, 0>, <3, 0, 0>, <4, 2, 0>, <5, 0, 1>, <6, 4, 0>] do
   end if;
 end for;
 
-// right signature in odd weight is refused rather than answered wrongly
-failed := false;
-try
-  _ := Trace(HMFSpace(G, N, [3, 3], eta), 1*ZF);
-catch e
-  failed := true;
-end try;
-assert failed;
+// right signature in odd weight: the eta-parts have dimensions 0 and 1
+assert Trace(HMFSpace(G, N, [3, 3], eta), 1*ZF) eq 0;
+assert Trace(HMFSpace(G, N, [5, 5], eta), 1*ZF) eq 1;
