@@ -132,8 +132,12 @@ function operator(M, p, op)
                        // M`hecke_matrix_field is the relative K(sqrt(z)) +/- extension,
                        // which is the WRONG field for the induced H^1 action and makes
                        // the coefficient module inconsistent (y * Zp fails).
-                       // Normalize p_reps to always be a list
-                       if Type(p_reps) ne SeqEnum then
+                       // Normalize p_reps to always be a list. HeckeMatrix2
+                       // returns no second value when it finds no norm-p
+                       // elements (p in the norm support of the ideal classes).
+                       if not assigned p_reps then
+                         p_reps := [];
+                       elif Type(p_reps) ne SeqEnum then
                          p_reps := [p_reps];
                        end if;
         when "AL"    : Tp_big := HeckeMatrix2(
