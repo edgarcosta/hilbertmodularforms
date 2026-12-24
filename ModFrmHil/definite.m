@@ -717,7 +717,11 @@ function ProjectiveLineOrbits(P1, P1rep, d, unit_map, units, split_map : DoStabs
   // elements of P1 which get used later.
   assert Type(chi) eq GrpHeckeElt;
   if not IsTrivial(chi) then
-    psi := FiniteModulusCharFromHeckeChar(chi);
+    // twist_factor evaluates psi at the lower right entry d of a matrix in
+    // Gamma_0(N); twisting by chi^-1 there makes the space have character chi,
+    // the convention of the indefinite method (which evaluates chi at the upper
+    // left entry) and of EisensteinBasis.
+    psi := FiniteModulusCharFromHeckeChar(chi^-1);
     CosetRepDict := coset_rep_dict(P1, P1rep, d, quot);
   else
     psi := 0;
@@ -786,7 +790,8 @@ function twist_factor(PLD, gamma, x : F:=0)
     coset_rep_y_mod_N := PLD`CosetRepDict[y];
     det_coset_rep_y := Determinant(coset_rep_y_mod_N);
 
-    coset_rep_y_detinv_lift := det_coset_rep_y @@ PLD`Quotient[2];
+    Rd, red := Explode(PLD`Quotient);
+    coset_rep_y_detinv_lift := ((red(det_coset_rep_y))^-1) @@ red;
     assert IsCoprime(ideal<ZF | det_coset_rep_y>, N);
     coset_rep_y_invdet := Matrix(ZF, 
                             [[coset_rep_y_mod_N[2][2], -coset_rep_y_mod_N[1][2]],
@@ -830,6 +835,12 @@ function InvariantSpace(PLD, orbit_idx, weight_map, weight_dim, compositum_field
       w := EltToShiftedHalfWeight(nrd_s, weight) * weight_map(s);
     end if;
       
+    // Embed the weight base field into F as HeckeOperatorDefiniteBig does:
+    // Magma's automatic coercion can choose a different embedding, and the
+    // invariant space would then not match the Hecke matrices.
+    if BaseRing(w) cmpne F then
+      w := StrongCoerceMatrix(F, w);
+    end if;
     V1 meet:= Kernel(w - twist_factor(PLD, s, x) * IdentityMatrix(F, weight_dim));
     if Rank(V1) eq 0 then break; end if;
   end for;
