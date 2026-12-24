@@ -33,12 +33,8 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
 
   // requirements
   // Characters of conductor > 1 weight each embedding by chi
-  // (CharacterEmbeddingNumberOverUnitIndex); so far only checked at T(mm) with
-  // mm coprime to the level.
-  if m ne 1*ZF then
-    require IsCoprime(mm, NN):
-      "Characters of conductor > 1 are only supported when mm is coprime to the level";
-  end if;
+  // (CharacterEmbeddingNumberOverUnitIndex), which also handles the primes
+  // dividing both mm and the level.
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
 
   // The formula below does not see the signs of chi at the real places. When
@@ -179,8 +175,9 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
     else
       emb := EmbeddingNumberOverUnitIndex(M, data, NN, aa);
     end if;
-    // Adjust for bad primes
-    if #BPrimes ne 0 then
+    // Adjust for bad primes; the character-weighted count already keeps only
+    // the roots that are units at them
+    if #BPrimes ne 0 and not finite_chi then
       emb := IsBad(t) select 0 else 1/2^(#BPrimes) * emb;
     end if;
     Sumterm +:= wk * emb;

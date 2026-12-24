@@ -219,7 +219,10 @@ intrinsic CharacterEmbeddingNumberOverUnitIndex(F::FldNum, t::RngOrdElt, n::RngO
     loc := 1;
     for pair in FactNN do
       pp, e := Explode(pair);
-      if Valuation(cond, pp) eq 0 then
+      // At a prime dividing n as well as the level (T(mm) with pp | mm), only
+      // the roots x that are units at pp count, as in Cohen's mu(t, f, n);
+      // OptimalEmbeddings would also count the root x = 0 mod pp.
+      if Valuation(cond, pp) eq 0 and not (n in pp) then
         g := Valuation(DD, pp);
         A := (g eq 0) select local_square(F, D, pp) else 0;
         loc *:= OptimalEmbeddings(e, 2*Valuation(bb, pp), g, A, pp);
