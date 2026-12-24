@@ -19,7 +19,12 @@ H := HeckeCharacterGroup(pp, [1, 2]);
 eta := [c : c in Elements(H) | Order(c) eq 2 and Conductor(c) eq 1*ZF][1];
 Sdef := NewSubspace(HilbertCuspForms(F, pp, eta, [4, 4]));
 Sind := NewSubspace(HilbertCuspForms(F, pp, eta, [4, 4]) : QuaternionOrder := Oind);
-assert Dimension(Sind) eq 18 and Dimension(Sdef) eq 18;
+// HilbertCuspForms projects onto eta: 10 of the 18 dimensions of the whole
+// new space, which has the forms of the trivial character too.
+assert Dimension(Sind) eq 10 and Dimension(Sdef) eq 10;
+Mfull := HilbertCuspForms(F, pp, eta, [4, 4] : Project := false);
+assert Dimension(NewSubspace(Mfull)) eq 18;
+assert Dimension(NewSubspace(Mfull : QuaternionOrder := Oind)) eq 18;
 for Q in [Q : Q in PrimesUpTo(13, F) | IsCoprime(Q, pp)] do
   a := CharacteristicPolynomial(HeckeOperator(Sdef, Q));
   b := CharacteristicPolynomial(HeckeOperator(Sind, Q));
