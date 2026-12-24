@@ -641,6 +641,11 @@ intrinsic TraceRecurse(Mk::ModFrmHilD, mm::RngOrdIdl, nn::RngOrdIdl) -> Any
   // requirements
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
 
+  // Replacing c * aa by its class representative bb drops the diamond operator
+  // at the principal ideal (c * aa) / bb, which acts by psi of it. Like the
+  // trace formula, this assumes chi has conductor 1, so psi only sees signs
+  // here: it is 1 in even weight and +-1 in odd weight.
+  psi := AssociatedPrimitiveCharacter(Character(Mk));
   // function: convert aa to standard class group rep
   function Classrep(aa)
     return [ bb : bb in C | IsPrincipal(bb*aa^(-1)) ][1];
@@ -674,7 +679,7 @@ intrinsic TraceRecurse(Mk::ModFrmHilD, mm::RngOrdIdl, nn::RngOrdIdl) -> Any
     // initialize
     a,b,c := Explode(t);
     // Compute trace of T(b) * D(c) on Mk
-    x := (1/#C) * &+[ chi( H[aa] ) * TraceProduct(Mk, b, Classrep(c * aa) : precomp := true) : aa in C ];
+    x := (1/#C) * &+[ chi( H[aa] ) * psi( c * aa / Classrep(c * aa) ) * TraceProduct(Mk, b, Classrep(c * aa) : precomp := true) : aa in C ];
     // x := (1/#C) * &+[ chi( H[aa] ) * TraceProduct(Mk, b, Classrep(c * aa)) : aa in C ];
     // Eisenstein correction factor
     x +:= CorrectionFactor(Mk, b) * chi( c );
