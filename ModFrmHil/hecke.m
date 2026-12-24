@@ -1853,7 +1853,13 @@ The routine will terminate as soon as any of the following hold:
       // TO DO: better, eg take kernel on Vold only.
       mu := HeckeCharacteristicPolynomial(M0, P);
       mu := SquarefreePart(mu); // = the min poly
-      mu := PolynomialRing(FF)! mu;
+      // M0 has its own copy of the Hecke matrix field when the nebentypus
+      // has order > 2, which Magma will not coerce into FF automatically
+      if BaseRing(mu) cmpeq FF or BaseRing(mu) cmpeq Rationals() then
+        mu := PolynomialRing(FF)! mu;
+      else
+        mu := PolynomialRing(FF)! [StrongCoerce(FF, c) : c in Coefficients(mu)];
+      end if;
       T := HeckeOperator(M, P);
       T := MatrixAlgebra(FF,Nrows(T))! T;
 

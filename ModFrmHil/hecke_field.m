@@ -100,8 +100,15 @@ function hecke_matrix_field(M)
       // so SetRationalBasis stays free to descend it to the minimal field.
       H := TopAmbient(M)`weight_base_field;
       if not (Order(DirichletCharacter(M)) eq 1) then
-        chi := DirichletCharacter(M);
-        H := get_compositum_field(H, chi);
+        // get_compositum_field builds a new field object on each call, and
+        // Magma does not coerce between independently built copies; memoize
+        // it on the top ambient, sharing big_hecke_matrix_field's cache.
+        MA := TopAmbient(M);
+        if not assigned MA`weight_base_field_twisted then
+          MA`weight_base_field_twisted :=
+            get_compositum_field(H, DirichletCharacter(M));
+        end if;
+        H := MA`weight_base_field_twisted;
       end if;
       return H;
     else
@@ -152,7 +159,11 @@ function minimal_hecke_matrix_field(M)
     M`minimal_hecke_field_emb := IdentityHomomorphism(H);
   elif assigned M`Ambient then
     H := minimal_hecke_matrix_field(M`Ambient);
-    M`minimal_hecke_field_emb := M`Ambient`minimal_hecke_field_emb;
+    // The ambient leaves the embedding unassigned in parallel weight with a
+    // character of order > 2, where none is needed; copy it only if present.
+    if assigned M`Ambient`minimal_hecke_field_emb then
+      M`minimal_hecke_field_emb := M`Ambient`minimal_hecke_field_emb;
+    end if;
   elif IsParallelWeight(M) then
     K := hecke_matrix_field(M);
     if Order(DirichletCharacter(M)) le 2 then
