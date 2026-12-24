@@ -33,12 +33,11 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
 
   // requirements
   // Characters of conductor > 1 weight each embedding by chi
-  // (CharacterEmbeddingNumberOverUnitIndex); so far only checked for quadratic
-  // characters over fields of narrow class number 1, at T(mm) with mm coprime to
-  // the level.
+  // (CharacterEmbeddingNumberOverUnitIndex); so far only checked over fields of
+  // narrow class number 1, at T(mm) with mm coprime to the level.
   if m ne 1*ZF then
-    require NarrowClassNumber(F) eq 1 and Order(chi) le 2 and IsCoprime(mm, NN):
-      "Characters of conductor > 1 are only supported when they are quadratic, the narrow class number is 1 and mm is coprime to the level";
+    require NarrowClassNumber(F) eq 1 and IsCoprime(mm, NN):
+      "Characters of conductor > 1 are only supported when the narrow class number is 1 and mm is coprime to the level";
   end if;
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
 
