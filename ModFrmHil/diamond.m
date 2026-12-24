@@ -3,6 +3,7 @@ import "definite.m":
   DegeneracyDown1DefiniteBig,
   DegeneracyDownpDefiniteBig,
   HeckeOperatorDefiniteBig,
+  big_hecke_matrix_field,
   twist_factor;
 import "hackobj.m" :
   IsBianchi,
@@ -298,7 +299,10 @@ function DiamondOperatorDefiniteBig(M, J)
     I := M`rids;
     hh := #I;
     h := &+nCFD;
-    F_weight := getWeightBaseField(M);
+    // The blocks must live over the field of the big Hecke matrices: the
+    // twist_factor values lie in Q(zeta_d), which the weight base field misses
+    // for a nebentypus of order d > 2 (e.g. it is Q in parallel weight 2).
+    F_weight := big_hecke_matrix_field(M);
     wd := M`weight_dimension;
     zero := MatrixAlgebra(F_weight, wd)!0;
     blocks := [[zero : j in [1..h]] : i in [1..h]];
