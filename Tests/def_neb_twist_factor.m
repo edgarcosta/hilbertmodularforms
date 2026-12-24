@@ -9,9 +9,9 @@
 // conductor (9), Dimension returned 1 or 2.  At level (22) with a character of
 // order 5 the dimension was stable but wrong (3 instead of 12).
 //
-// We check that the dimension does not depend on the random seed.  We also
-// cross-check against the indefinite method ramified at the prime (2), as in
-// def_vs_indef_neb.m.  Both backends use the same convention for the
+// We check that the dimension does not depend on the random seed, nor on the
+// spaces computed before it.  We also cross-check against the indefinite
+// method ramified at the prime (2), as in def_vs_indef_neb.m.  Both backends use the same convention for the
 // character, so the Hecke polynomials agree directly.
 
 import "ModFrmHil/diamond.m" : HeckeCharacterSubspace;
@@ -29,6 +29,18 @@ for seed in [1..6] do
   Include(~dims, Dimension(HilbertCuspForms(F, N9, chi9, [2, 2])));
 end for;
 assert dims eq {2};
+
+// --- no dependence on what was computed before, at a fixed seed ---
+// Other spaces computed first consume random choices and fill caches on F.
+N18 := 18*ZF;
+H18 := HeckeCharacterGroup(N18, [1, 2]);
+chi18 := [c : c in Elements(H18) | Order(c) eq 3 and Conductor(c) eq N9][1];
+for seed in [1..3] do
+  SetSeed(seed);
+  _ := Dimension(HilbertCuspForms(F, N9, chi9^2, [2, 2]));
+  _ := Dimension(HilbertCuspForms(F, N18, chi18, [2, 2]));
+  assert Dimension(HilbertCuspForms(F, N9, chi9, [2, 2])) eq 2;
+end for;
 
 // --- definite vs indefinite: the qq-new part of the definite space ---
 procedure CrossCheck(N, qq, chi, dim)
