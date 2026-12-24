@@ -410,6 +410,9 @@ end intrinsic;
 
 // Here M is a ModFrmHil (HibertCuspForms(M))
 // Currently just works for trivial weight.
+// Set on the space returned by HeckeCharacterSubspace(M, chi): <chi, M>.
+declare attributes ModFrmHil : CharacterProjection;
+
 function HeckeCharacterSubspace(M, chi)
 
     K := BaseRing(M);
@@ -494,6 +497,7 @@ function HeckeCharacterSubspace(M, chi)
 
     M_sub`Ambient := M;
     M_sub`Dimension := dim;
+    M_sub`CharacterProjection := <chi, M>;
     if assigned M`is_new then
       M_sub`is_new := M`is_new;
     end if;
