@@ -440,7 +440,7 @@ intrinsic CuspDimension(Mk::ModFrmHilD : version:="trace") -> RngIntElt
 
   // the trace formula does not currently support
   // nonparallel weight
-  if not IsParallel(Weight(Mk)) or not IsTrivial(Character(Mk)) then
+  if not IsParallel(Weight(Mk)) then
     version := "builtin";
   end if;
   
@@ -504,9 +504,34 @@ intrinsic NewEisensteinDimension(Mk::ModFrmHilD) -> RngIntElt
 end intrinsic;
 
 // Coprime class group representatives
+// A totally positive q with q*aa coprime to NN, so that q*aa lies in the
+// narrow class of aa. CoprimeRepresentative alone can return q of mixed sign,
+// which moves q*aa to another narrow class when no unit has the signs of q; a
+// character of the narrow class group then takes the wrong value on it.
+function narrow_coprime_representative(aa, NN)
+  q := CoprimeRepresentative(aa, NN);
+  if IsTotallyPositive(q) then
+    return q;
+  end if;
+  // Multiply by z = 1 + n with n in NN and the signs of q: z is a unit mod NN,
+  // so q*z*aa is still coprime to NN, and q*z is totally positive.
+  signs := RealSigns(q);
+  B := Basis(NN);
+  bound := 1;
+  while true do
+    for c in CartesianPower([-bound..bound], #B) do
+      z := 1 + &+[c[i]*B[i] : i in [1..#B]];
+      if z ne 0 and RealSigns(z) eq signs then
+        return q*z;
+      end if;
+    end for;
+    bound *:= 2;
+  end while;
+end function;
+
 intrinsic CoprimeClassGroupRepresentatives(Mk::ModFrmHilD) -> Assoc
   {Returns an associative array which converts the standard class group representatives (stored as aa in ClassGroupReps(F))
-  to class group representatives bb that are coprime to NN i.e. H[aa] = bb where [aa] = [bb] in Cl(F) and (bb,NN) = 1.}
+  to class group representatives bb that are coprime to NN i.e. H[aa] = bb where [aa] = [bb] in Cl+(F) and (bb,NN) = 1.}
   if not assigned Mk`CoprimeClassGroupRepresentatives then
     NN := Level(Mk);
     F := BaseField(Mk);
@@ -514,7 +539,7 @@ intrinsic CoprimeClassGroupRepresentatives(Mk::ModFrmHilD) -> Assoc
     C := ClassGroupReps(F); // class group representatives
     H := AssociativeArray(); // Hash: Standard class group representative { aa } -> Class group representatives coprime to NN { bb }
     for aa in C do 
-      q := CoprimeRepresentative(aa,NN);
+      q := narrow_coprime_representative(aa, NN);
       bb := ideal < ZF | q * aa >;
       H[aa] := bb;
     end for;
@@ -544,7 +569,10 @@ intrinsic TraceCorrectionFactorFlag(Mk::ModFrmHilD) -> Assoc
     // Check Requirements
     a := Set(k) eq {2}; 
     b := {chi(a) : a in ker} eq {1}; 
-    Mk`TraceCorrectionFactorFlag := a and b;
+    // (c) chi has conductor 1: the Eisenstein space this corrects for has no
+    // such term for a character of conductor > 1.
+    c := Conductor(chi) eq 1*Integers(F);
+    Mk`TraceCorrectionFactorFlag := a and b and c;
   end if;
   return Mk`TraceCorrectionFactorFlag;
 end intrinsic;

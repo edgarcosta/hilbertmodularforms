@@ -23,7 +23,7 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
   C := ClassGroupReps(F);
   H := CoprimeClassGroupRepresentatives(Mk);
   chi := Character(Mk)^(-1);
-  m,p := Conductor(chi);
+  m := Conductor(chi);
   ZK := Parent(chi)`TargetRing; // Coefficient ring
 
   // If mm = 0 then return 0
@@ -32,12 +32,39 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
   end if;
 
   // requirements
-  require m eq 1*ZF: "Only supports characters on the narrow class group";
-  if #p ne 0 then print "Warning : Narrow ray class groups have not been tested yet"; end if;
-  require #Set(k) eq 1: "Not implemented for nonparallel weights";
+  // Characters of conductor > 1 weight each embedding by chi
+  // (CharacterEmbeddingNumberOverUnitIndex), which also handles the primes
+  // dividing both mm and the level.
+  // Nonparallel weight: the trace is an element of F (read at its first real
+  // place), so F must be Galois; T(mm) depends on the generator of mm unless
+  // every totally positive unit is a square; and chi must take rational values.
+  if #Set(k) ne 1 then
+    require IsGalois(F) and NarrowClassNumber(F) eq ClassNumber(F):
+      "Nonparallel weights need F Galois with every totally positive unit a square";
+    require #{x mod 2 : x in k} eq 1: "Nonparallel weights must have a single parity";
+    require Order(Character(Mk)) le 2:
+      "Nonparallel weights are only supported for characters of order at most 2";
+    ZK := F;
+  end if;
+
+  // The formula below does not see the signs of chi at the real places. When
+  // chi_v(-1) differs from (-1)^k at some real place the space is zero, but the
+  // formula returned the value for the other sign (wrong whenever h < h+, e.g.
+  // Q(sqrt 3) in weight [4,4] with the narrow class character).
+  if not IsGamma1EisensteinWeight(Character(Mk), k) then
+    return ZK ! 0;
+  end if;
 
   // Compute Trace[ T(mm) * P(aa) ] over representatives aa for the class group
-  Tr := (1/#C) * &+[ chi( H[aa] ) * TraceProduct(Mk, mm, aa : precomp := precomp ) : aa in C ];
+  // For a character of conductor > 1 the diamond operators are taken at the
+  // representatives H[aa] coprime to the level, on which chi is evaluated too.
+  // In nonparallel weight chi has order at most 2, so its values are rational.
+  chival := func<x | #Set(k) eq 1 select chi(x) else Rationals()!chi(x)>;
+  if m ne 1*ZF then
+    Tr := (1/#C) * &+[ chival( H[aa] ) * TraceProduct(Mk, mm, H[aa] : precomp := precomp ) : aa in C ];
+  else
+    Tr := (1/#C) * &+[ chival( H[aa] ) * TraceProduct(Mk, mm, aa : precomp := precomp ) : aa in C ];
+  end if;
 
   // Correction factor for the Eisenstein series in weight (2,...,2)
   Tr +:= CorrectionFactor(Mk, mm);
@@ -84,6 +111,55 @@ end function;
 
 
 
+// The weight factor Norm(D_{k-2}) of an elliptic term, where
+// sum_j D_j T^j = 1/(1 - t*T + n*T^2). WeightFactor gives the generating series
+// for even k only (HilbertSeriesCusp counts even weights), so odd weights
+// compute it here.
+// D_{k-1}(t, n) = (rho^(k-1) - rhobar^(k-1)) / (rho - rhobar), rho and rhobar
+// the roots of x^2 - t*x + n.
+function weight_polynomial(n, t, k)
+  Dm2, Dm1 := Explode([Parent(t) | 1, t]);  // D_0, D_1
+  if k eq 2 then return Dm2; end if;
+  for j in [2..k-2] do
+    Dm2, Dm1 := Explode([Dm1, t*Dm1 - n*Dm2]);
+  end for;
+  return Dm1;
+end function;
+
+// For F Galois, the automorphisms tau_i of F with v_1 o tau_i = v_i, the v_i
+// the real places of F in order.
+function place_automorphisms(F)
+  if not assigned F`PlaceAutomorphisms then
+    places := RealPlaces(F);
+    auts := [hom<F -> F | r[1]> : r in Roots(DefiningPolynomial(F), F)];
+    taus := [];
+    for v in places do
+      target := Evaluate(F.1, v);
+      i := [j : j in [1..#auts] | Abs(Evaluate(auts[j](F.1), places[1]) - target) lt 10^-10];
+      assert #i eq 1;
+      Append(~taus, auts[i[1]]);
+    end for;
+    F`PlaceAutomorphisms := taus;
+  end if;
+  return F`PlaceAutomorphisms;
+end function;
+
+// The trace of an element with characteristic polynomial x^2 - t*x + n at
+// every real place on the weight representation, which at the i-th place is
+// det^(m_i) tensor Sym^(k_i - 2) with m_i = (Max(k) - k_i)/2 (IsArithmeticWeight).
+// In parallel weight this is Norm(D_{k-1}(t, n)). In nonparallel weight it is
+// prod_i v_i(n^(m_i) D_{k_i - 1}(t, n)), returned as the element of F (Galois)
+// whose image under the first real place v_1 it is.
+function weight_factor(n, t, k)
+  if #Set(k) eq 1 then
+    return Norm(weight_polynomial(n, t, k[1]));
+  end if;
+  F := NumberField(Parent(t));
+  taus := place_automorphisms(F);
+  k0 := Max(k);
+  return &*[taus[i](F!(n^((k0 - k[i]) div 2) * weight_polynomial(n, t, k[i]))) : i in [1..#k]];
+end function;
+
 ///////////////////////////////// ModFrmHilD: TraceProduct ////////////////////////////////////////////
 
 intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp := false) -> RngElt
@@ -96,6 +172,9 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
   chi := Character(Mk);
   ZF := Integers(M);
   ZK := Parent(chi)`TargetRing;
+  if #Set(k) ne 1 then
+    ZK := NumberField(ZF); // nonparallel weight: the trace is an element of F (see Trace)
+  end if;
   BPrimes := [ p[1] : p in Factorization(mm) | Valuation(NN,p[1]) gt 0 ]; // Bad Primes
 
   // If mm * aa^2 is not narrowly principal then return 0
@@ -124,23 +203,36 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
     return ans;
   end function;
 
+  // A character of conductor > 1 weights each embedding by its value there, which
+  // depends on (t, n) and not only on t^2 - 4n: skip the precomputation.
+  finite_chi := Conductor(chi) ne 1*ZF;
+  if finite_chi then
+    precomp := false;
+  end if;
+
   // Index for summation
   Indexforsum := precomp select TracePrecomputationByIdeal(M,mm)[aa] else IndexOfSummation(M, mm, aa);
 
   Sumterm := ZK ! 0;
   for data in Indexforsum do
     t, n := Explode(data);
-    wk := Coefficient(WeightFactor(n,t,k[1]+2),k[1]); // Weight Factor
+    wk := weight_factor(n, t, k); // Weight Factor
     // Embedding numbers
     if precomp then
       emb := precomp_embedding_number_over_unit_index(M, data, NN, aa);
       emb := t eq 0 select emb else 2*emb; // Factor of 2 accounts for x^2 +/- bx + a.
+    elif finite_chi then
+      emb := CharacterEmbeddingNumberOverUnitIndex(BaseField(M), ZF!t, ZF!n, NN, chi : DiamondIdeal := aa);
     else
       emb := EmbeddingNumberOverUnitIndex(M, data, NN, aa);
     end if;
-    // Adjust for bad primes
-    if #BPrimes ne 0 then
+    // Adjust for bad primes; the character-weighted count already keeps only
+    // the roots that are units at them
+    if #BPrimes ne 0 and not finite_chi then
       emb := IsBad(t) select 0 else 1/2^(#BPrimes) * emb;
+    end if;
+    if #Set(k) ne 1 then
+      emb := Rationals()!emb; // chi has order at most 2
     end if;
     Sumterm +:= wk * emb;
   end for;
@@ -151,7 +243,7 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
   tr := (#BPrimes ne 0) select Sumterm else ConstantTerm(Mk,mmaa) + Sumterm;
 
   // Rescale Diamond Operator by Norm of aa
-  tr *:= 1 / Norm(aa) ^ (k[1]-2);
+  tr *:= 1 / Norm(aa) ^ (Max(k)-2);
 
   return tr;
 end intrinsic;
@@ -300,7 +392,13 @@ intrinsic ConstantTerm(Mk::ModFrmHilD, mm::RngOrdIdl) -> RngElt
   C0 := h * Norm(NN) * Abs(DedekindZetaExact(F,-1)) / 2^(n-1); // Thanks for Zeta(F,-1)!
   C0 *:= &*[ i-1 : i in k ];
   C0 *:= &*( [1] cat [1 + Norm(p[1])^(-1) : p in Factorization(NN)] );
-  C0 *:= Norm(mm) ^ ( k[1] div 2 - 1 ); // Normalization factor
+  C0 *:= Norm(aa) ^ ( Max(k) - 2 ); // Normalization factor: Norm(mm)^((k0-2)/2), k0 = Max(k), also for odd k
+  // The scalar b with (b) = aa acts as the diamond operator <aa>, by chi(aa).
+  // chi has conductor 1, so on principal ideals it only sees the signs of b:
+  // it is 1 in even weight (signature) but can be -1 in odd weight.
+  // Evaluate the primitive character: aa need not be coprime to the level,
+  // where chi itself, defined modulo the level, would give 0.
+  C0 *:= AssociatedPrimitiveCharacter(Character(Mk))(aa);
 
   return C0;
 end intrinsic;
@@ -550,6 +648,11 @@ intrinsic TraceChecker(Mk::ModFrmHilD, mm::RngOrdIdl) -> Any
   NN := Level(Mk);
   chi := Character(Mk)^(-1); // CHECKME: I think we want inverse here
   OK := Parent(chi)`TargetRing; // CHECKME: This is weird, but should produce coefficient ring for Hecke Character
+  // As in Trace: the formula does not see the signs of chi at the real
+  // places, and the space is zero when they do not match the weight.
+  if not IsGamma1EisensteinWeight(Character(Mk), k) then
+    return OK ! 0;
+  end if;
   F := BaseField(Mk);
   ZF := Integers(F);
   C,mC := ClassGroup(F); // class group
@@ -601,10 +704,21 @@ intrinsic TraceRecurse(Mk::ModFrmHilD, mm::RngOrdIdl, nn::RngOrdIdl) -> Any
   if IsZero(mm) or IsZero(nn) then
     return ZK ! 0;
   end if;
+  // As in Trace: the formula does not see the signs of chi at the real
+  // places, and the space is zero when they do not match the weight.
+  if not IsGamma1EisensteinWeight(Character(Mk), k) then
+    return ZK ! 0;
+  end if;
 
   // requirements
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
+  require Conductor(Character(Mk)) eq 1*ZF: "Only supports characters on the narrow class group";
 
+  // Replacing c * aa by its class representative bb drops the diamond operator
+  // at the principal ideal (c * aa) / bb, which acts by psi of it. Like the
+  // trace formula, this assumes chi has conductor 1, so psi only sees signs
+  // here: it is 1 in even weight and +-1 in odd weight.
+  psi := AssociatedPrimitiveCharacter(Character(Mk));
   // function: convert aa to standard class group rep
   function Classrep(aa)
     return [ bb : bb in C | IsPrincipal(bb*aa^(-1)) ][1];
@@ -626,7 +740,7 @@ intrinsic TraceRecurse(Mk::ModFrmHilD, mm::RngOrdIdl, nn::RngOrdIdl) -> Any
     newtuples := [];
     for tuple in tuples do
       a,b,c := Explode(tuple);
-      N := flag select [[* a, b*pp^(r+s), c *]] else [ [*  a*Norm(pp)^(i*(k[1]-1)), b*pp^(r+s-2*i), c*pp^i  *] : i in [0..Min(r,s)]];
+      N := flag select [[* a, b*pp^(r+s), c *]] else [ [*  a*Norm(pp)^(i*(Max(k)-1)), b*pp^(r+s-2*i), c*pp^i  *] : i in [0..Min(r,s)]];
       newtuples cat:= N;
     end for;
     tuples := newtuples;
@@ -638,7 +752,7 @@ intrinsic TraceRecurse(Mk::ModFrmHilD, mm::RngOrdIdl, nn::RngOrdIdl) -> Any
     // initialize
     a,b,c := Explode(t);
     // Compute trace of T(b) * D(c) on Mk
-    x := (1/#C) * &+[ chi( H[aa] ) * TraceProduct(Mk, b, Classrep(c * aa) : precomp := true) : aa in C ];
+    x := (1/#C) * &+[ chi( H[aa] ) * psi( c * aa / Classrep(c * aa) ) * TraceProduct(Mk, b, Classrep(c * aa) : precomp := true) : aa in C ];
     // x := (1/#C) * &+[ chi( H[aa] ) * TraceProduct(Mk, b, Classrep(c * aa)) : aa in C ];
     // Eisenstein correction factor
     x +:= CorrectionFactor(Mk, b) * chi( c );
@@ -693,14 +807,14 @@ intrinsic HeckeOp(Mk::ModFrmHilD, mm::RngOrdIdl) -> Any
 
     // recurse
     D := DiamondOperator(MJV,pp);
-    T2 := T1 * T1 - Norm(pp)^(k[1] - 1) * D;
+    T2 := T1 * T1 - Norm(pp)^(Max(k) - 1) * D;
 
     // loop
     t := 2;
     Tprev := T2;
     Tprev2 := T1;
     while t lt e do
-      Tfut := Tprev * T1 - Norm(pp)^(k[1] - 1) * D * Tprev2;
+      Tfut := Tprev * T1 - Norm(pp)^(Max(k) - 1) * D * Tprev2;
       // update
       Tprev2 := Tprev;
       Tprev := Tfut;

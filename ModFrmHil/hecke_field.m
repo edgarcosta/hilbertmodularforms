@@ -152,7 +152,11 @@ function minimal_hecke_matrix_field(M)
     M`minimal_hecke_field_emb := IdentityHomomorphism(H);
   elif assigned M`Ambient then
     H := minimal_hecke_matrix_field(M`Ambient);
-    M`minimal_hecke_field_emb := M`Ambient`minimal_hecke_field_emb;
+    // The ambient leaves the embedding unassigned in parallel weight with a
+    // character of order > 2, where none is needed; copy it only if present.
+    if assigned M`Ambient`minimal_hecke_field_emb then
+      M`minimal_hecke_field_emb := M`Ambient`minimal_hecke_field_emb;
+    end if;
   elif IsParallelWeight(M) then
     K := hecke_matrix_field(M);
     if Order(DirichletCharacter(M)) le 2 then
