@@ -29,9 +29,9 @@ for t in cases do
   H := HeckeCharacterGroup(N, [1, 2]);
   chi := [c : c in Elements(H) | IsGamma1EisensteinWeight(c, k)
                and (ord eq 0 or Order(c) eq ord) and Conductor(c) subset Q][1];
-  M := HilbertCuspForms(F, N, chi, k);
+  M := HilbertCuspForms(F, N, chi, k : Project := false);
   Sdef := (Q eq 1*ZF) select NewSubspace(M) else NewSubspace(M, P);
-  Sind := NewSubspace(HilbertCuspForms(F, N, chi, k) : QuaternionOrder := Oind);
+  Sind := NewSubspace(HilbertCuspForms(F, N, chi, k : Project := false) : QuaternionOrder := Oind);
   assert Dimension(Sind) eq Dimension(Sdef) and Dimension(Sind) gt 0;
 
   for L in [L : L in PrimesUpTo(11, F) | IsCoprime(L, N)] do

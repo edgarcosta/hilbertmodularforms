@@ -691,9 +691,9 @@ intrinsic HilbertCuspForms(F::FldNum, N::RngOrdIdl, chi::.,
  If the optional argument QuaternionOrder is specified, this order
  will be used for all computations of the space.
  Over a field of narrow class number > 1, the space computed from the restriction of chi
- to (Z_F/N)^* contains the forms of every character with that restriction; with the
- definite method it is projected onto chi (see HeckeCharacterSubspace), and the
- unprojected space is shared by those characters. Set Project := false to get the
+ to (Z_F/N)^* contains the forms of every character with that restriction; it is
+ projected onto chi (see HeckeCharacterSubspace), and the unprojected space is shared
+ by those characters. Set Project := false to get the
  unprojected space.}
 
   require Type(chi) eq GrpHeckeElt :
@@ -730,17 +730,16 @@ intrinsic HilbertCuspForms(F::FldNum, N::RngOrdIdl, chi::.,
   end if;
 
   // Over a field of narrow class number > 1, project onto chi (see
-  // full_space_for_character). Only the definite method has diamond
-  // operators, so spaces computed with an indefinite quaternion order (odd
-  // degree, or a QuaternionOrder given) are returned whole, as are all spaces
-  // with Project := false.
-  if Project and QuaternionOrder cmpeq 0 and IsEven(Degree(F))
-     and NarrowClassNumber(F) gt 1
-  then
-    M := full_space_for_character(F, N, k, chi);
-    if IsDefinite(M) then
-      return HeckeCharacterSubspace(M, chi);
+  // full_space_for_character), with either method. A space computed with a
+  // given QuaternionOrder is projected but not shared. Project := false
+  // returns the whole space.
+  if Project and NarrowClassNumber(F) gt 1 then
+    if QuaternionOrder cmpeq 0 then
+      M := full_space_for_character(F, N, k, chi);
+    else
+      M := HMF(F, N, k : Chi := chi, QuaternionOrder:=QuaternionOrder);
     end if;
+    return HeckeCharacterSubspace(M, chi);
   end if;
 
   return HMF(F, N, k : Chi := chi, QuaternionOrder:=QuaternionOrder);
