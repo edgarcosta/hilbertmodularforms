@@ -1,4 +1,4 @@
-declare attributes FldNum: EmbeddingNumberCache, LocalSquareCache, PlaceAutomorphisms;
+declare attributes FldNum: EmbeddingNumberCache, LocalSquareCache, PlaceAutomorphisms, NonparallelCoefficientFields;
 
 function local_square(F, d, pp)
   if not assigned F`LocalSquareCache then

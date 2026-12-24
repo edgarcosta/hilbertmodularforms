@@ -12,6 +12,37 @@ import "EmbeddingNumbers.m": local_square;
 
 ///////////////////////////////// ModFrmHilD: Trace //////////////////////////////////////////////
 
+// In nonparallel weight the trace lies in L = F(zeta_m), m the order of the
+// values of chi (L = F when m <= 2). L = F[x]/(f), f the factor of the m-th
+// cyclotomic polynomial over F that has exp(2*pi*i/m) as a root at the first
+// real place v_1: the trace's value is then its image under the embedding of L
+// that is v_1 on F and sends zeta_m to exp(2*pi*i/m), as for CyclotomicField.
+// Returns L and the map from ZK, the field of values of chi, to L.
+function nonparallel_coefficient_field(F, ZK)
+  if Type(ZK) eq FldRat or Degree(ZK) eq 1 then
+    return F, func<x | F!(Rationals()!x)>;
+  end if;
+  m := CyclotomicOrder(ZK);
+  if not assigned F`NonparallelCoefficientFields then
+    F`NonparallelCoefficientFields := AssociativeArray();
+  end if;
+  if not IsDefined(F`NonparallelCoefficientFields, m) then
+    v1 := RealPlaces(F)[1];
+    C := ComplexField(100);
+    z := Exp(2*Pi(C)*C.1/m);
+    PF := PolynomialRing(F);
+    fs := [f[1] : f in Factorization(PF!CyclotomicPolynomial(m))];
+    f := [g : g in fs | Abs(&+[C!Evaluate(c, v1) * z^(i-1) : i->c in Coefficients(g)]) lt 10^-50];
+    assert #f eq 1;
+    L := Degree(f[1]) eq 1 select F else ext<F | f[1]>;
+    zL := Degree(f[1]) eq 1 select -Coefficient(f[1], 0) else L.1;
+    F`NonparallelCoefficientFields[m] := <L, zL>;
+  end if;
+  L, zL := Explode(F`NonparallelCoefficientFields[m]);
+  // ZK = CyclotomicField(m), whose elements are polynomials in zeta_m
+  return L, func<x | &+[L | c * zL^(i-1) : i->c in Eltseq(ZK!x)]>;
+end function;
+
 intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
   {Finds the trace of Hecke Operator T(mm) on Mk}
 
@@ -35,16 +66,15 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
   // Characters of conductor > 1 weight each embedding by chi
   // (CharacterEmbeddingNumberOverUnitIndex), which also handles the primes
   // dividing both mm and the level.
-  // Nonparallel weight: the trace is an element of F (read at its first real
-  // place), so F must be Galois; T(mm) depends on the generator of mm unless
-  // every totally positive unit is a square; and chi must take rational values.
+  // Nonparallel weight: the trace is an element of F(zeta_m), read at the first
+  // real place of F (nonparallel_coefficient_field), so F must be Galois; and
+  // T(mm) depends on the generator of mm unless every totally positive unit is
+  // a square.
   if #Set(k) ne 1 then
     require IsGalois(F) and NarrowClassNumber(F) eq ClassNumber(F):
       "Nonparallel weights need F Galois with every totally positive unit a square";
     require #{x mod 2 : x in k} eq 1: "Nonparallel weights must have a single parity";
-    require Order(Character(Mk)) le 2:
-      "Nonparallel weights are only supported for characters of order at most 2";
-    ZK := F;
+    ZK := nonparallel_coefficient_field(F, ZK);
   end if;
 
   // The formula below does not see the signs of chi at the real places. When
@@ -58,8 +88,13 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
   // Compute Trace[ T(mm) * P(aa) ] over representatives aa for the class group
   // For a character of conductor > 1 the diamond operators are taken at the
   // representatives H[aa] coprime to the level, on which chi is evaluated too.
-  // In nonparallel weight chi has order at most 2, so its values are rational.
-  chival := func<x | #Set(k) eq 1 select chi(x) else Rationals()!chi(x)>;
+  // In nonparallel weight the values of chi are mapped into the coefficient field.
+  if #Set(k) eq 1 then
+    chival := func<x | chi(x)>;
+  else
+    _, toL := nonparallel_coefficient_field(F, Parent(chi)`TargetRing);
+    chival := func<x | toL(chi(x))>;
+  end if;
   if m ne 1*ZF then
     Tr := (1/#C) * &+[ chival( H[aa] ) * TraceProduct(Mk, mm, H[aa] : precomp := precomp ) : aa in C ];
   else
@@ -173,7 +208,8 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
   ZF := Integers(M);
   ZK := Parent(chi)`TargetRing;
   if #Set(k) ne 1 then
-    ZK := NumberField(ZF); // nonparallel weight: the trace is an element of F (see Trace)
+    // nonparallel weight: the trace is an element of F(zeta_m) (see Trace)
+    ZK, toL := nonparallel_coefficient_field(NumberField(ZF), ZK);
   end if;
   BPrimes := [ p[1] : p in Factorization(mm) | Valuation(NN,p[1]) gt 0 ]; // Bad Primes
 
@@ -232,7 +268,7 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
       emb := IsBad(t) select 0 else 1/2^(#BPrimes) * emb;
     end if;
     if #Set(k) ne 1 then
-      emb := Rationals()!emb; // chi has order at most 2
+      emb := toL(emb);
     end if;
     Sumterm +:= wk * emb;
   end for;
@@ -240,7 +276,13 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
   Sumterm := (-1)^Degree(ZF)*Sumterm;
 
   // Trace is Constant term + Sum term
-  tr := (#BPrimes ne 0) select Sumterm else ConstantTerm(Mk,mmaa) + Sumterm;
+  if #BPrimes ne 0 then
+    tr := Sumterm;
+  elif #Set(k) ne 1 then
+    tr := toL(ConstantTerm(Mk,mmaa)) + Sumterm;
+  else
+    tr := ConstantTerm(Mk,mmaa) + Sumterm;
+  end if;
 
   // Rescale Diamond Operator by Norm of aa
   tr *:= 1 / Norm(aa) ^ (Max(k)-2);
