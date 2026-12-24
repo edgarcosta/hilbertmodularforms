@@ -3,6 +3,7 @@ import "definite.m":
   DegeneracyDown1DefiniteBig,
   DegeneracyDownpDefiniteBig,
   HeckeOperatorDefiniteBig,
+  big_hecke_matrix_field,
   twist_factor;
 import "hackobj.m" :
   IsBianchi,
@@ -298,7 +299,10 @@ function DiamondOperatorDefiniteBig(M, J)
     I := M`rids;
     hh := #I;
     h := &+nCFD;
-    F_weight := getWeightBaseField(M);
+    // The blocks must live over the field of the big Hecke matrices: the
+    // twist_factor values lie in Q(zeta_d), which the weight base field misses
+    // for a nebentypus of order d > 2 (e.g. it is Q in parallel weight 2).
+    F_weight := big_hecke_matrix_field(M);
     wd := M`weight_dimension;
     zero := MatrixAlgebra(F_weight, wd)!0;
     blocks := [[zero : j in [1..h]] : i in [1..h]];
@@ -400,16 +404,41 @@ function HeckeCharacterSubspace(M, chi)
 
     K := BaseRing(M);
     Z_K := Integers(K);
-    // cl_K, cl_map := RayClassGroup(Level(M), [1..Degree(K)]);
-    // This should be enough since the restriction of the character to
-    // a Dirichlet character is always trivial, but the above is for debugging
-    cl_K, cl_map := ClassGroup(Z_K);
-    if IsTrivial(cl_K) then
+    // The space M only sees the restriction of chi to (Z_K/N)^*: its forms
+    // have every central character on the narrow class group compatible with
+    // that restriction. Cut out the one of chi with the diamond operators at
+    // generators of the narrow class group. The wide class group is not
+    // enough: when the class number is 1 and the narrow class number is 2
+    // (e.g. Q(sqrt3)), chi and chi * sign have the same restriction, and only
+    // the diamond operator at a principal ideal without a totally positive
+    // generator tells them apart.
+    cl_K, cl_map := NarrowClassGroup(Z_K);
+    // A zero space (e.g. the one HilbertCuspForms returns for a character of
+    // the wrong signature) is its own projection.
+    if IsTrivial(cl_K) or (assigned M`Dimension and M`Dimension eq 0) then
 	return M;
     end if;
-    Js := [cl_map(cl_K.i) : i in [1..Ngens(cl_K)]];
-    // We make sure these are coprime to the level
-    Js := [CoprimeRepresentative(J, Level(M))*J : J in Js];
+    // Take prime ideals coprime to the level in the narrow classes of the
+    // generators. Making cl_map(cl_K.i) coprime with CoprimeRepresentative
+    // would multiply it by an element that need not be totally positive,
+    // which can move it to another narrow class (even to the trivial one).
+    N := Level(M);
+    Js := [];
+    for i in [1..Ngens(cl_K)] do
+      found := false;
+      p := 1;
+      while not found do
+        p := NextPrime(p);
+        for fac in Factorization(p*Z_K) do
+          P := fac[1];
+          if IsCoprime(P, N) and P @@ cl_map eq cl_K.i then
+            Append(~Js, P);
+            found := true;
+            break;
+          end if;
+        end for;
+      end while;
+    end for;
     dJs := [<J, DiamondOperator(M,J)> : J in Js];
 
     // checking that the operators commute with the other Hecke operators
@@ -454,6 +483,14 @@ function HeckeCharacterSubspace(M, chi)
 
     return M_sub;
 end function;
+
+intrinsic HeckeCharacterSubspace(M::ModFrmHil, chi::GrpHeckeElt) -> ModFrmHil
+{The subspace of the definite space M on which the diamond operators act by
+ the Hecke character chi. HilbertCuspForms(F, N, chi, k) only uses the
+ restriction of chi to (Z_F/N)^*, so over a field of narrow class number > 1 it
+ contains the forms of every character with that restriction.}
+  return HeckeCharacterSubspace(M, chi);
+end intrinsic;
 
 // These are only used for debugging purposes
 /*
