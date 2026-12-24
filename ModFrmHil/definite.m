@@ -717,7 +717,11 @@ function ProjectiveLineOrbits(P1, P1rep, d, unit_map, units, split_map : DoStabs
   // elements of P1 which get used later.
   assert Type(chi) eq GrpHeckeElt;
   if not IsTrivial(chi) then
-    psi := FiniteModulusCharFromHeckeChar(chi);
+    // twist_factor evaluates psi at the lower right entry d of a matrix in
+    // Gamma_0(N); twisting by chi^-1 there makes the space have character chi,
+    // the convention of the indefinite method (which evaluates chi at the upper
+    // left entry) and of EisensteinBasis.
+    psi := FiniteModulusCharFromHeckeChar(chi^-1);
     CosetRepDict := coset_rep_dict(P1, P1rep, d, quot);
   else
     psi := 0;
@@ -786,7 +790,8 @@ function twist_factor(PLD, gamma, x : F:=0)
     coset_rep_y_mod_N := PLD`CosetRepDict[y];
     det_coset_rep_y := Determinant(coset_rep_y_mod_N);
 
-    coset_rep_y_detinv_lift := det_coset_rep_y @@ PLD`Quotient[2];
+    Rd, red := Explode(PLD`Quotient);
+    coset_rep_y_detinv_lift := ((red(det_coset_rep_y))^-1) @@ red;
     assert IsCoprime(ideal<ZF | det_coset_rep_y>, N);
     coset_rep_y_invdet := Matrix(ZF, 
                             [[coset_rep_y_mod_N[2][2], -coset_rep_y_mod_N[1][2]],
@@ -830,6 +835,12 @@ function InvariantSpace(PLD, orbit_idx, weight_map, weight_dim, compositum_field
       w := EltToShiftedHalfWeight(nrd_s, weight) * weight_map(s);
     end if;
       
+    // Embed the weight base field into F as HeckeOperatorDefiniteBig does:
+    // Magma's automatic coercion can choose a different embedding, and the
+    // invariant space would then not match the Hecke matrices.
+    if BaseRing(w) cmpne F then
+      w := StrongCoerceMatrix(F, w);
+    end if;
     V1 meet:= Kernel(w - twist_factor(PLD, s, x) * IdentityMatrix(F, weight_dim));
     if Rank(V1) eq 0 then break; end if;
   end for;
@@ -1607,6 +1618,34 @@ end function;
 
 // TO DO: columns option
 
+function twist_factor_away(PLD, gamma, x, y, pe, NN)
+  /*
+   * The twist factor of twist_factor, computed modulo NN = N/pe instead of N,
+   * for an element gamma that maps x to y in P1(ZF/N) but need not be
+   * invertible modulo pe (an Atkin-Lehner element at pe). Valid when the
+   * conductor of the nebentypus divides NN: the character is then evaluated
+   * on a lift that is 1 modulo pe.
+   */
+  if PLD`Character cmpeq 0 then
+    return 1;
+  end if;
+  ZF := Order(NN);
+  Rd, red := Explode(PLD`Quotient);
+  QNN, rNN := quo<ZF | NN>;
+  lift := func<A | Matrix(ZF, 2, 2, [a @@ red : a in Eltseq(A)])>;
+  g := lift(PLD`splitting_map(gamma));
+  cx := lift(PLD`CosetRepDict[x]);
+  cy := lift(PLD`CosetRepDict[y]);
+  // Adjoint(cy) = det(cy) * cy^-1, so b = det(cy) * (cy^-1 * g * cx)
+  b := Adjoint(cy) * g * cx;
+  assert b[1][2] in NN;
+  d := (rNN(b[2][2]) * rNN(Determinant(cy))^-1) @@ rNN;
+  if not IsOne(pe) then
+    d := ChineseRemainderTheorem(pe, NN, ZF!1, ZF!d);
+  end if;
+  return PLD`Character(d);
+end function;
+
 function AtkinLehnerDefiniteBig(M, p)
 
    // print "!!!!!!!!!!!!!!!! ATKIN LEHNER !!!!!!!!!!!!!!!!!!!!", Norm(p), IdealOneLine(p);
@@ -1622,6 +1661,11 @@ function AtkinLehnerDefiniteBig(M, p)
    end if;
 
    N := Level(M) / Discriminant(QuaternionOrder(M));
+   chi := DirichletCharacter(M);
+   // W_p maps the chi-space to another character space unless the
+   // conductor of chi is prime to p
+   error if not IsTrivial(chi) and not IsCoprime(Conductor(chi), p),
+      "The Atkin-Lehner operator at a prime dividing the conductor of the nebentypus does not preserve the space";
    e := Valuation(N, p); 
    assert e gt 0;
    pe := p^e;
@@ -1754,8 +1798,17 @@ function AtkinLehnerDefiniteBig(M, p)
                weight_map := HMDF[l]`weight_rep; 
 
                quat1 := units1[u]^-1 * tp_elt[l,k];
-               // TODO abhijitm double check twist factor
-               InsertBlock(~Wp, weight_map(quat1), r, c);
+               wq := weight_map(quat1);
+               if BaseRing(wq) cmpne F then
+                  wq := StrongCoerceMatrix(F, wq);
+               end if;
+               // quat1 maps FDm[mm] to FD[ll]; away from pe it acts like
+               // an element of Gamma_0(NN), so it is twisted as the Hecke
+               // operators are, modulo NN
+               if not IsTrivial(chi) then
+                  wq := twist_factor_away(PLDl, quat1, FDm[mm], PLDl`FD[ll], pe, NN)^-1 * wq;
+               end if;
+               InsertBlock(~Wp, wq, r, c);
             end if;
 
          end if;
