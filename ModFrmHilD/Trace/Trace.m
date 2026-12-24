@@ -23,7 +23,7 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
   C := ClassGroupReps(F);
   H := CoprimeClassGroupRepresentatives(Mk);
   chi := Character(Mk)^(-1);
-  m,p := Conductor(chi);
+  m := Conductor(chi);
   ZK := Parent(chi)`TargetRing; // Coefficient ring
 
   // If mm = 0 then return 0
@@ -33,7 +33,6 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
 
   // requirements
   require m eq 1*ZF: "Only supports characters on the narrow class group";
-  if #p ne 0 then print "Warning : Narrow ray class groups have not been tested yet"; end if;
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
 
   // The formula below does not see the signs of chi at the real places. When

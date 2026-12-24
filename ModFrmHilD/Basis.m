@@ -128,12 +128,13 @@ intrinsic CuspFormBasisViaTrace(Mk::ModFrmHilD : IdealClassesSupport:=false, fai
   ZF := Integers(F);
   C := NarrowClassGroupReps(M);
   dim := CuspDimension(Mk : version := "trace"); // Change this to : version := "trace" later
-  m,p := Conductor(chi);
+  m := Conductor(chi);
   _, ii := Modulus(chi); // Modulus
 
   // Requirements
   require m eq 1*ZF: "Only supports characters with trivial conductor";
-  if #p ne 0 then print "Warning : Narrow ray class groups have not been tested yet"; end if;
+  // A character ramified at a real place has the wrong signature in even
+  // weight, so its space is zero and the loop below adds nothing.
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
   require (k[1] mod 2) eq 0: "Not implemented for odd weights";
 
