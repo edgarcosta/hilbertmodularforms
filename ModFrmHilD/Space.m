@@ -569,7 +569,10 @@ intrinsic TraceCorrectionFactorFlag(Mk::ModFrmHilD) -> Assoc
     // Check Requirements
     a := Set(k) eq {2}; 
     b := {chi(a) : a in ker} eq {1}; 
-    Mk`TraceCorrectionFactorFlag := a and b;
+    // (c) chi has conductor 1: the Eisenstein space this corrects for has no
+    // such term for a character of conductor > 1.
+    c := Conductor(chi) eq 1*Integers(F);
+    Mk`TraceCorrectionFactorFlag := a and b and c;
   end if;
   return Mk`TraceCorrectionFactorFlag;
 end intrinsic;

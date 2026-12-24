@@ -32,7 +32,14 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
   end if;
 
   // requirements
-  require m eq 1*ZF: "Only supports characters on the narrow class group";
+  // Characters of conductor > 1 weight each embedding by chi
+  // (CharacterEmbeddingNumberOverUnitIndex); so far only checked for quadratic
+  // characters over fields of narrow class number 1, at T(mm) with mm coprime to
+  // the level.
+  if m ne 1*ZF then
+    require NarrowClassNumber(F) eq 1 and Order(chi) le 2 and IsCoprime(mm, NN):
+      "Characters of conductor > 1 are only supported when they are quadratic, the narrow class number is 1 and mm is coprime to the level";
+  end if;
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
 
   // The formula below does not see the signs of chi at the real places. When
@@ -144,6 +151,13 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
     return ans;
   end function;
 
+  // A character of conductor > 1 weights each embedding by its value there, which
+  // depends on (t, n) and not only on t^2 - 4n: skip the precomputation.
+  finite_chi := Conductor(chi) ne 1*ZF;
+  if finite_chi then
+    precomp := false;
+  end if;
+
   // Index for summation
   Indexforsum := precomp select TracePrecomputationByIdeal(M,mm)[aa] else IndexOfSummation(M, mm, aa);
 
@@ -155,6 +169,8 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
     if precomp then
       emb := precomp_embedding_number_over_unit_index(M, data, NN, aa);
       emb := t eq 0 select emb else 2*emb; // Factor of 2 accounts for x^2 +/- bx + a.
+    elif finite_chi then
+      emb := CharacterEmbeddingNumberOverUnitIndex(BaseField(M), ZF!t, ZF!n, NN, chi);
     else
       emb := EmbeddingNumberOverUnitIndex(M, data, NN, aa);
     end if;
@@ -640,6 +656,7 @@ intrinsic TraceRecurse(Mk::ModFrmHilD, mm::RngOrdIdl, nn::RngOrdIdl) -> Any
 
   // requirements
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
+  require Conductor(Character(Mk)) eq 1*ZF: "Only supports characters on the narrow class group";
 
   // Replacing c * aa by its class representative bb drops the diamond operator
   // at the principal ideal (c * aa) / bb, which acts by psi of it. Like the
