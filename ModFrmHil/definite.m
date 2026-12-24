@@ -1618,6 +1618,34 @@ end function;
 
 // TO DO: columns option
 
+function twist_factor_away(PLD, gamma, x, y, pe, NN)
+  /*
+   * The twist factor of twist_factor, computed modulo NN = N/pe instead of N,
+   * for an element gamma that maps x to y in P1(ZF/N) but need not be
+   * invertible modulo pe (an Atkin-Lehner element at pe). Valid when the
+   * conductor of the nebentypus divides NN: the character is then evaluated
+   * on a lift that is 1 modulo pe.
+   */
+  if PLD`Character cmpeq 0 then
+    return 1;
+  end if;
+  ZF := Order(NN);
+  Rd, red := Explode(PLD`Quotient);
+  QNN, rNN := quo<ZF | NN>;
+  lift := func<A | Matrix(ZF, 2, 2, [a @@ red : a in Eltseq(A)])>;
+  g := lift(PLD`splitting_map(gamma));
+  cx := lift(PLD`CosetRepDict[x]);
+  cy := lift(PLD`CosetRepDict[y]);
+  // Adjoint(cy) = det(cy) * cy^-1, so b = det(cy) * (cy^-1 * g * cx)
+  b := Adjoint(cy) * g * cx;
+  assert b[1][2] in NN;
+  d := (rNN(b[2][2]) * rNN(Determinant(cy))^-1) @@ rNN;
+  if not IsOne(pe) then
+    d := ChineseRemainderTheorem(pe, NN, ZF!1, ZF!d);
+  end if;
+  return PLD`Character(d);
+end function;
+
 function AtkinLehnerDefiniteBig(M, p)
 
    // print "!!!!!!!!!!!!!!!! ATKIN LEHNER !!!!!!!!!!!!!!!!!!!!", Norm(p), IdealOneLine(p);
@@ -1633,6 +1661,11 @@ function AtkinLehnerDefiniteBig(M, p)
    end if;
 
    N := Level(M) / Discriminant(QuaternionOrder(M));
+   chi := DirichletCharacter(M);
+   // W_p maps the chi-space to another character space unless the
+   // conductor of chi is prime to p
+   error if not IsTrivial(chi) and not IsCoprime(Conductor(chi), p),
+      "The Atkin-Lehner operator at a prime dividing the conductor of the nebentypus does not preserve the space";
    e := Valuation(N, p); 
    assert e gt 0;
    pe := p^e;
@@ -1765,8 +1798,17 @@ function AtkinLehnerDefiniteBig(M, p)
                weight_map := HMDF[l]`weight_rep; 
 
                quat1 := units1[u]^-1 * tp_elt[l,k];
-               // TODO abhijitm double check twist factor
-               InsertBlock(~Wp, weight_map(quat1), r, c);
+               wq := weight_map(quat1);
+               if BaseRing(wq) cmpne F then
+                  wq := StrongCoerceMatrix(F, wq);
+               end if;
+               // quat1 maps FDm[mm] to FD[ll]; away from pe it acts like
+               // an element of Gamma_0(NN), so it is twisted as the Hecke
+               // operators are, modulo NN
+               if not IsTrivial(chi) then
+                  wq := twist_factor_away(PLDl, quat1, FDm[mm], PLDl`FD[ll], pe, NN)^-1 * wq;
+               end if;
+               InsertBlock(~Wp, wq, r, c);
             end if;
 
          end if;
