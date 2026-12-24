@@ -325,7 +325,9 @@ intrinsic ConstantTerm(Mk::ModFrmHilD, mm::RngOrdIdl) -> RngElt
   // The scalar b with (b) = aa acts as the diamond operator <aa>, by chi(aa).
   // chi has conductor 1, so on principal ideals it only sees the signs of b:
   // it is 1 in even weight (signature) but can be -1 in odd weight.
-  C0 *:= Character(Mk)(aa);
+  // Evaluate the primitive character: aa need not be coprime to the level,
+  // where chi itself, defined modulo the level, would give 0.
+  C0 *:= AssociatedPrimitiveCharacter(Character(Mk))(aa);
 
   return C0;
 end intrinsic;

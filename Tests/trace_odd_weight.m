@@ -30,3 +30,9 @@ for t in [<7, 3>, <7, 5>, <3, 7>] do
     assert eqQ(Trace(Mk, P^2), Trace(T^2) - Norm(P)^(k-1) * Trace(DiamondOperator(M, P)));
   end for;
 end for;
+
+// The constant term's character value must not vanish when its ideal shares a
+// prime with the level: over Q(sqrt 10) at level 2 the class representative
+// p_2 gives the ideal (sqrt 10). Stored value from Tests/traces.m.
+F := QuadraticField(10); ZF := Integers(F);
+assert Trace(HMFSpace(GradedRingOfHMFs(F, 50), 2*ZF, [2,2]), 5*ZF) eq 18;
