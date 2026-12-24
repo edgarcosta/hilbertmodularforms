@@ -835,6 +835,12 @@ function InvariantSpace(PLD, orbit_idx, weight_map, weight_dim, compositum_field
       w := EltToShiftedHalfWeight(nrd_s, weight) * weight_map(s);
     end if;
       
+    // Embed the weight base field into F as HeckeOperatorDefiniteBig does:
+    // Magma's automatic coercion can choose a different embedding, and the
+    // invariant space would then not match the Hecke matrices.
+    if BaseRing(w) cmpne F then
+      w := StrongCoerceMatrix(F, w);
+    end if;
     V1 meet:= Kernel(w - twist_factor(PLD, s, x) * IdentityMatrix(F, weight_dim));
     if Rank(V1) eq 0 then break; end if;
   end for;
