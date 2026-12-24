@@ -33,11 +33,11 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
 
   // requirements
   // Characters of conductor > 1 weight each embedding by chi
-  // (CharacterEmbeddingNumberOverUnitIndex); so far only checked over fields of
-  // narrow class number 1, at T(mm) with mm coprime to the level.
+  // (CharacterEmbeddingNumberOverUnitIndex); so far only checked at T(mm) with
+  // mm coprime to the level.
   if m ne 1*ZF then
-    require NarrowClassNumber(F) eq 1 and IsCoprime(mm, NN):
-      "Characters of conductor > 1 are only supported when the narrow class number is 1 and mm is coprime to the level";
+    require IsCoprime(mm, NN):
+      "Characters of conductor > 1 are only supported when mm is coprime to the level";
   end if;
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
 
@@ -50,7 +50,13 @@ intrinsic Trace(Mk::ModFrmHilD, mm::RngOrdIdl : precomp := false) -> RngElt
   end if;
 
   // Compute Trace[ T(mm) * P(aa) ] over representatives aa for the class group
-  Tr := (1/#C) * &+[ chi( H[aa] ) * TraceProduct(Mk, mm, aa : precomp := precomp ) : aa in C ];
+  // For a character of conductor > 1 the diamond operators are taken at the
+  // representatives H[aa] coprime to the level, on which chi is evaluated too.
+  if m ne 1*ZF then
+    Tr := (1/#C) * &+[ chi( H[aa] ) * TraceProduct(Mk, mm, H[aa] : precomp := precomp ) : aa in C ];
+  else
+    Tr := (1/#C) * &+[ chi( H[aa] ) * TraceProduct(Mk, mm, aa : precomp := precomp ) : aa in C ];
+  end if;
 
   // Correction factor for the Eisenstein series in weight (2,...,2)
   Tr +:= CorrectionFactor(Mk, mm);
@@ -169,7 +175,7 @@ intrinsic TraceProduct(Mk::ModFrmHilD, mm::RngOrdIdl, aa::RngOrdIdl : precomp :=
       emb := precomp_embedding_number_over_unit_index(M, data, NN, aa);
       emb := t eq 0 select emb else 2*emb; // Factor of 2 accounts for x^2 +/- bx + a.
     elif finite_chi then
-      emb := CharacterEmbeddingNumberOverUnitIndex(BaseField(M), ZF!t, ZF!n, NN, chi);
+      emb := CharacterEmbeddingNumberOverUnitIndex(BaseField(M), ZF!t, ZF!n, NN, chi : DiamondIdeal := aa);
     else
       emb := EmbeddingNumberOverUnitIndex(M, data, NN, aa);
     end if;

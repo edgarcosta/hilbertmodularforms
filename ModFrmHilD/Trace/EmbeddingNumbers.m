@@ -185,12 +185,17 @@ function character_local_factor(t, n, pp, e, f, level, psi)
 end function;
 
 intrinsic CharacterEmbeddingNumberOverUnitIndex(F::FldNum, t::RngOrdElt, n::RngOrdElt,
-  level::RngOrdIdl, chi::GrpHeckeElt) -> RngElt
+  level::RngOrdIdl, chi::GrpHeckeElt : DiamondIdeal := 0) -> RngElt
   {The unit-normalized Eichler embedding count of Integers(F)[x]/(x^2 - t*x + n)
   into the Eichler orders of level level, each embedding weighted by the finite
   part of the Hecke character chi at the image of x mod level. With chi of
-  conductor 1 this is EmbeddingNumberOverUnitIndex(F, t^2 - 4*n, level, 1*Integers(F)).}
+  conductor 1 this is EmbeddingNumberOverUnitIndex(F, t^2 - 4*n, level, DiamondIdeal).
+  The diamond ideal (default 1) must be coprime to level; it restricts the
+  conductors to the divisors of ff * DiamondIdeal^-1, as in
+  EmbeddingNumberOverUnitIndex.}
   ZF := Integers(F);
+  aa := DiamondIdeal cmpeq 0 select 1*ZF else DiamondIdeal;
+  require IsCoprime(aa, level) : "The diamond ideal must be coprime to the level";
   D := ZF!(t^2 - 4*n);
   require IsTotallyPositive(-D) : "t^2 - 4*n must be totally negative";
   _<y> := PolynomialRing(ZF);
@@ -204,7 +209,11 @@ intrinsic CharacterEmbeddingNumberOverUnitIndex(F::FldNum, t::RngOrdElt, n::RngO
   FactNN := Factorization(level);
 
   total := 0;
-  for bb in Divisors(ff) do
+  if not (ff subset aa) then
+    return hw * total;
+  end if;
+  // aa is coprime to the level, so it does not change the local factors there
+  for bb in Divisors(ideal<ZF | ff * aa^(-1)>) do
     euler := &*[Rationals() | 1 - fast_artin_symbol(F, D, pp[1], DD) / Norm(pp[1])
                  : pp in Factorization(bb)];
     loc := 1;
