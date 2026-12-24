@@ -31,6 +31,7 @@ QuaternionOrderIntrinsic := QuaternionOrder;
 declare attributes ModFrmHil  : Diamond;
 declare attributes AlgAssVOrd : ModFrmHils; 
 declare attributes FldNum     : ModFrmHils;
+declare attributes FldNum     : ModFrmHilsByRestriction;
 declare attributes FldRat     : ModFrmHils;
 
 /**********************************************************************
@@ -635,15 +636,65 @@ end intrinsic;
 
 // TODO abhijitm - these will all be collapsed next commit
 
+/*****   Spaces shared by characters with the same restriction   *****/
+
+// HilbertCuspForms(F, N, chi, k) only depends on the restriction of chi to
+// (Z_F/N)^*: over a field of narrow class number > 1 it contains the forms of
+// every character chi * eta with eta a narrow class character, and the Hecke
+// and diamond operators are computed on it. We keep one such full space per
+// (N, k, restriction), and return its projection onto chi, so that the work
+// is shared by all the characters with that restriction.
+//
+// The full space is the one built for the first character asked for, chi0.
+// Its matrices are over the weight base field joined with Q(zeta_d),
+// d = Order(chi0), and the projection onto chi needs the values of chi, which
+// lie in Q(zeta_e), e = Order(chi). So chi reuses it only when Q(zeta_e) is in
+// Q(zeta_d) (or e <= 2); otherwise chi gets a full space of its own.
+
+function cyclotomic_contained(e, d)
+  // Is Q(zeta_e) contained in Q(zeta_d)?
+  if e le 2 then return true; end if;
+  if d le 2 then return false; end if;
+  return d mod e eq 0 or (IsOdd(d) and (2*d) mod e eq 0);
+end function;
+
+function full_space_for_character(F, N, k, chi)
+  if not assigned F`ModFrmHilsByRestriction then
+    F`ModFrmHilsByRestriction := AssociativeArray();
+  end if;
+  key := <N, k>;
+  if IsDefined(F`ModFrmHilsByRestriction, key) then
+    for M in F`ModFrmHilsByRestriction[key] do
+      chi0 := DirichletCharacter(M);
+      if Parent(chi0) eq Parent(chi)
+         and IsTrivial(DirichletRestriction(chi0^-1 * chi))
+         and cyclotomic_contained(Order(chi), Order(chi0))
+      then
+        return M;
+      end if;
+    end for;
+  else
+    F`ModFrmHilsByRestriction[key] := [* *];
+  end if;
+  M := HMF(F, N, k : Chi := chi);
+  Append(~F`ModFrmHilsByRestriction[key], M);
+  return M;
+end function;
+
 intrinsic HilbertCuspForms(F::FldNum, N::RngOrdIdl, chi::.,
 			   k::SeqEnum[RngIntElt] :
-			   QuaternionOrder:=0) -> ModFrmHil
+			   QuaternionOrder:=0, Project:=true) -> ModFrmHil
 {The space of Hilbert modular forms over the totally real number field F,
     with level N , character chi and weight k (or parallel weight 2, if k is not specified).
  Here N should be an ideal in the maximal order of F, chi should be a Hecke character and k should be a
  sequence of integers.
  If the optional argument QuaternionOrder is specified, this order
- will be used for all computations of the space.}
+ will be used for all computations of the space.
+ Over a field of narrow class number > 1, the space computed from the restriction of chi
+ to (Z_F/N)^* contains the forms of every character with that restriction; it is
+ projected onto chi (see HeckeCharacterSubspace), and the unprojected space is shared
+ by those characters. Set Project := false to get the
+ unprojected space.}
 
   require Type(chi) eq GrpHeckeElt :
          "The character chi must be a Hecke character (GrpHeckeElt)";
@@ -664,26 +715,53 @@ intrinsic HilbertCuspForms(F::FldNum, N::RngOrdIdl, chi::.,
   require IsCompatibleWeight(chi, k) :
          "The weight should be compatible with the character.";
 
+  // IsCompatibleWeight only checks chi on units. A form of weight k also has
+  // chi_v(-1) = (-1)^k_v at every real place v, which is stronger when some
+  // signature is not that of a unit (e.g. over Q(sqrt3), where chi and
+  // chi * sign agree on units). For a character of the wrong signature the
+  // space is 0. Return a new zero space, not a cached one: the cached space
+  // for chi contains the forms of the characters with the same restriction to
+  // (Z_F/N)^*.
+  if not IsGamma1EisensteinWeight(chi, k) then
+    _, _, _, C := IsArithmeticWeight(F, k);
+    M := HMF0(F, N, 1*Integers(F), chi, k, C);
+    M`Dimension := 0;
+    return M;
+  end if;
+
+  // Over a field of narrow class number > 1, project onto chi (see
+  // full_space_for_character), with either method. A space computed with a
+  // given QuaternionOrder is projected but not shared. Project := false
+  // returns the whole space.
+  if Project and NarrowClassNumber(F) gt 1 then
+    if QuaternionOrder cmpeq 0 then
+      M := full_space_for_character(F, N, k, chi);
+    else
+      M := HMF(F, N, k : Chi := chi, QuaternionOrder:=QuaternionOrder);
+    end if;
+    return HeckeCharacterSubspace(M, chi);
+  end if;
+
   return HMF(F, N, k : Chi := chi, QuaternionOrder:=QuaternionOrder);
 end intrinsic;
 
 intrinsic HilbertCuspForms(F::FldNum, N::RngOrdIdl, chi::.,
-			   k::RngIntElt : QuaternionOrder:=0) -> ModFrmHil
+			   k::RngIntElt : QuaternionOrder:=0, Project:=true) -> ModFrmHil
 {"} // "
   require Type(chi) eq GrpHeckeElt :
          "The character chi must be a Hecke character (GrpHeckeElt)";
   k := [k : i in [1..Degree(F)]];
-  return HilbertCuspForms(F, N, chi, k : QuaternionOrder:=QuaternionOrder);
+  return HilbertCuspForms(F, N, chi, k : QuaternionOrder:=QuaternionOrder, Project:=Project);
 end intrinsic;
 
 intrinsic HilbertCuspForms(F::FldNum, N::RngOrdIdl, chi::.
-			   : QuaternionOrder:=0)
+			   : QuaternionOrder:=0, Project:=true)
        -> ModFrmHil
 {"} // "
   require Type(chi) eq GrpHeckeElt :
          "The character chi must be a Hecke character (GrpHeckeElt)";
   k := [2 : i in [1..Degree(F)]];
-  return HilbertCuspForms(F, N, chi, k : QuaternionOrder:=QuaternionOrder);
+  return HilbertCuspForms(F, N, chi, k : QuaternionOrder:=QuaternionOrder, Project:=Project);
 end intrinsic;
 
 intrinsic HilbertCuspForms(F::FldRat, N::RngInt, chi::.,
@@ -797,6 +875,25 @@ intrinsic NewSubspace(M::ModFrmHil, I::Any : QuaternionOrder:=0)
  
   N := Level(M);
   require N subset I : "The ideal should divide the level of the space";
+
+  // The projection of a space onto a character (HeckeCharacterSubspace):
+  // project the new subspace of the space it was cut out of. Without this, the
+  // code below would compute the new subspace of the whole ambient space.
+  if assigned M`CharacterProjection then
+    chi, MA := Explode(M`CharacterProjection);
+    if not assigned M`NewSubspaces then
+      M`NewSubspaces := [* *];
+    elif QuaternionOrder cmpeq 0
+         and exists(MI){tup[2] : tup in M`NewSubspaces | tup[1] eq I}
+    then
+      return MI;
+    end if;
+    MI := HeckeCharacterSubspace(NewSubspace(MA, I : QuaternionOrder:=QuaternionOrder), chi);
+    if QuaternionOrder cmpeq 0 then
+      Append(~M`NewSubspaces, <I, MI>);
+    end if;
+    return MI;
+  end if;
 
   // arrange that (I,N/I) = (1)
   if I ne N then
