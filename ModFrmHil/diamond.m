@@ -311,6 +311,7 @@ function DiamondOperatorDefiniteBig(M, J)
     // (twist_factor), as in HeckeOperatorDefiniteBig; guarded so the trivial case
     // skips the Borel decomposition.
     neb_nontrivial := not IsTrivial(DirichletCharacter(M));
+    neb_irrational := neb_nontrivial and Order(DirichletCharacter(M)) gt 2;
     vprintf HilbertModularForms, 1 :
 	"Constructing the big representation matrix...\n";
     for I_src_idx in [1..hh] do
@@ -342,6 +343,13 @@ function DiamondOperatorDefiniteBig(M, J)
 		alpha_rep := IdentityMatrix(F_weight, 1);
 	    else
 		alpha_rep := M`weight_rep(g);
+		// The weight representation is over the weight base field. For a
+		// nebentypus of order > 2 the blocks live in the bigger field
+		// F_weight; coerce as HeckeOperatorDefiniteBig does, so that the
+		// twist factors below are embedded compatibly.
+		if neb_irrational then
+		    alpha_rep := StrongCoerceMatrix(F_weight, alpha_rep);
+		end if;
 	    end if;
 	    if neb_nontrivial then
 		alpha_rep := twist_factor(HMDF[I_dest_idx]`PLD, g, a_src)^-1 * alpha_rep;
