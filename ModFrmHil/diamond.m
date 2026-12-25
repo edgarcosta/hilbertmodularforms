@@ -3,6 +3,7 @@ import "definite.m":
   DegeneracyDown1DefiniteBig,
   DegeneracyDownpDefiniteBig,
   HeckeOperatorDefiniteBig,
+  big_hecke_matrix_field,
   twist_factor;
 import "hackobj.m" :
   IsBianchi,
@@ -298,7 +299,10 @@ function DiamondOperatorDefiniteBig(M, J)
     I := M`rids;
     hh := #I;
     h := &+nCFD;
-    F_weight := getWeightBaseField(M);
+    // The blocks must live over the field of the big Hecke matrices: the
+    // twist_factor values lie in Q(zeta_d), which the weight base field misses
+    // for a nebentypus of order d > 2 (e.g. it is Q in parallel weight 2).
+    F_weight := big_hecke_matrix_field(M);
     wd := M`weight_dimension;
     zero := MatrixAlgebra(F_weight, wd)!0;
     blocks := [[zero : j in [1..h]] : i in [1..h]];
@@ -307,6 +311,7 @@ function DiamondOperatorDefiniteBig(M, J)
     // (twist_factor), as in HeckeOperatorDefiniteBig; guarded so the trivial case
     // skips the Borel decomposition.
     neb_nontrivial := not IsTrivial(DirichletCharacter(M));
+    neb_irrational := neb_nontrivial and Order(DirichletCharacter(M)) gt 2;
     vprintf HilbertModularForms, 1 :
 	"Constructing the big representation matrix...\n";
     for I_src_idx in [1..hh] do
@@ -338,9 +343,18 @@ function DiamondOperatorDefiniteBig(M, J)
 		alpha_rep := IdentityMatrix(F_weight, 1);
 	    else
 		alpha_rep := M`weight_rep(g);
+		// The weight representation is over the weight base field. For a
+		// nebentypus of order > 2 the blocks live in the bigger field
+		// F_weight; coerce as HeckeOperatorDefiniteBig does, so that the
+		// twist factors below are embedded compatibly.
+		if neb_irrational then
+		    alpha_rep := StrongCoerceMatrix(F_weight, alpha_rep);
+		end if;
 	    end if;
 	    if neb_nontrivial then
-		alpha_rep := twist_factor(HMDF[I_dest_idx]`PLD, g, a_src)^-1 * alpha_rep;
+		tf := neb_irrational select twist_factor(HMDF[I_dest_idx]`PLD, g, a_src : F:=F_weight)
+				      else twist_factor(HMDF[I_dest_idx]`PLD, g, a_src);
+		alpha_rep := tf^-1 * alpha_rep;
 	    end if;
 	    blocks[target_idx][rid_idx] := alpha_rep;
 	end for;
