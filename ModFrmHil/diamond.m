@@ -352,7 +352,9 @@ function DiamondOperatorDefiniteBig(M, J)
 		end if;
 	    end if;
 	    if neb_nontrivial then
-		alpha_rep := twist_factor(HMDF[I_dest_idx]`PLD, g, a_src)^-1 * alpha_rep;
+		tf := neb_irrational select twist_factor(HMDF[I_dest_idx]`PLD, g, a_src : F:=F_weight)
+				      else twist_factor(HMDF[I_dest_idx]`PLD, g, a_src);
+		alpha_rep := tf^-1 * alpha_rep;
 	    end if;
 	    blocks[target_idx][rid_idx] := alpha_rep;
 	end for;

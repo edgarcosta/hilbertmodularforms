@@ -841,7 +841,10 @@ function InvariantSpace(PLD, orbit_idx, weight_map, weight_dim, compositum_field
     if BaseRing(w) cmpne F then
       w := StrongCoerceMatrix(F, w);
     end if;
-    V1 meet:= Kernel(w - twist_factor(PLD, s, x) * IdentityMatrix(F, weight_dim));
+    // The character value goes into F by StrongCoerce too: where the weight
+    // base field and Q(zeta_d) share a subfield (e.g. Q(sqrt5) in Q(zeta_5)),
+    // Magma's coercion may embed it inconsistently with the weight matrices.
+    V1 meet:= Kernel(w - twist_factor(PLD, s, x : F:=F) * IdentityMatrix(F, weight_dim));
     if Rank(V1) eq 0 then break; end if;
   end for;
 
@@ -1570,7 +1573,11 @@ function HeckeOperatorDefiniteBig(M, p : Columns:="all", opposite_mode:=false)
                       if irrat_neb_field then
                         weight_matrix := StrongCoerceMatrix(F, weight_matrix);
                       end if;
-                      Y := twist_factor(PLDl, quat1, FDm[CFDm[mm]])^-1 * weight_matrix;
+                      // StrongCoerce the character value as well, so that it
+                      // and the weight matrix use the same embedding into F.
+                      tf := irrat_neb_field select twist_factor(PLDl, quat1, FDm[CFDm[mm]] : F:=F)
+                                            else twist_factor(PLDl, quat1, FDm[CFDm[mm]]);
+                      Y := tf^-1 * weight_matrix;
                       X := X + Y;
                       InsertBlock(~Tplm, X, (n-1)*wd+1, (mm-1)*wd+1);
                     end if;
