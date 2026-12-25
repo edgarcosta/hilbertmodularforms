@@ -1,0 +1,33 @@
+name: cache-dump
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Restore Magma cache
+        id: cache
+        uses: actions/cache@v3
+        with:
+          path: |
+            ./magma
+          key: 2.30-1
+      - name: Show cache result
+        run: |
+          echo "cache-hit=${{ steps.cache.outputs.cache-hit }}"
+          ls -ld magma || true
+          du -sh magma || true
+      - name: Pack cache
+        run: |
+          tar cf magma-cache.tar magma
+          ls -lh magma-cache.tar
+      - name: Upload cache archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: magma-cache
+          path: magma-cache.tar
+          retention-days: 1
