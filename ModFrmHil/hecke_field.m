@@ -1,6 +1,7 @@
 import "definite.m":
   _ResidueMatrixRing,
   HMSDF,
+  big_hecke_matrix_field,
   get_compositum_field;
 import "hackobj.m" :
   Ambient,
@@ -98,12 +99,10 @@ function hecke_matrix_field(M)
       // method builds its matrices over weight_base_field (x) Q(zeta_d) even
       // in nonparitious weight. We do NOT cache this onto M`hecke_matrix_field,
       // so SetRationalBasis stays free to descend it to the minimal field.
-      H := TopAmbient(M)`weight_base_field;
-      if not (Order(DirichletCharacter(M)) eq 1) then
-        chi := DirichletCharacter(M);
-        H := get_compositum_field(H, chi);
-      end if;
-      return H;
+      // For a character of order > 2 the field is a Compositum, and a fresh
+      // one would not be equal to the field the matrices were built over, so
+      // take the one memoized on the top ambient space.
+      return big_hecke_matrix_field(TopAmbient(M));
     else
       // if the weight is nonparitious and we are using
       // the indefinite method, the Hecke matrices on the entire
@@ -152,7 +151,11 @@ function minimal_hecke_matrix_field(M)
     M`minimal_hecke_field_emb := IdentityHomomorphism(H);
   elif assigned M`Ambient then
     H := minimal_hecke_matrix_field(M`Ambient);
-    M`minimal_hecke_field_emb := M`Ambient`minimal_hecke_field_emb;
+    // The ambient leaves the embedding unassigned in parallel weight with a
+    // character of order > 2, where none is needed; copy it only if present.
+    if assigned M`Ambient`minimal_hecke_field_emb then
+      M`minimal_hecke_field_emb := M`Ambient`minimal_hecke_field_emb;
+    end if;
   elif IsParallelWeight(M) then
     K := hecke_matrix_field(M);
     if Order(DirichletCharacter(M)) le 2 then

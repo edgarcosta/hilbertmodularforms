@@ -9,7 +9,8 @@ import "hecke.m" :
   hecke_algebra,
   pseudo_inverse,
   random_large_split_prime,
-  reduction;
+  reduction,
+  strong_descent_emb;
 
 import "hackobj.m" :
   Ambient,
@@ -409,7 +410,17 @@ that are irreducible as Hecke modules, and returns this list of new spaces }
         g := chi div f;
         d := Degree(f);
         vprintf ModFrmHil: "%o ", d;
-        gcoeffs := ChangeRing(Vector(Eltseq(g)), K);
+        // chi was descended to the minimal field by the strong (marked-place)
+        // embedding, so lift g back by the same one; plain coercion into K can
+        // pick another embedding of a cyclotomic field.
+        H := BaseRing(g);
+        if not IsFinite(K) and H cmpne K and H cmpne Rationals()
+           and (is_paritious(Weight(M)) or IsDefinite(M)) then
+          emb := strong_descent_emb(M, H, K);
+          gcoeffs := Vector(K, [emb(c) : c in Eltseq(g)]);
+        else
+          gcoeffs := ChangeRing(Vector(Eltseq(g)), K);
+        end if;
         // build left-multiplier matrix (rows determine basis elements)
         coeff_mat := ZeroMatrix(K, d, dim);
         for i := 1 to d do
