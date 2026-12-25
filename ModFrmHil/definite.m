@@ -201,6 +201,42 @@ function SIntegralPseudoBasis(OH,S) // (OH::AlgAssVOrd, S::SeqEnum) -> SeqEnum
    end for;
    return NOHB;
 end function;
+function strongly_embedded_compositum(K, Z)
+  /*
+   * The compositum L of K and the cyclotomic field Z, such that Magma's plain
+   * coercion of Z, and of the subfield of Z holding the character values,
+   * agrees with StrongCoerce. The Hecke matrices embed the character values by
+   * StrongCoerce; without this, a user comparing them with L!chi(I) could get
+   * a different root of unity. Compositum fixes its own embeddings, which can
+   * disagree with StrongCoerce when K and Z share a subfield, and Magma refuses
+   * to replace them; in that case L is rebuilt from its defining polynomial,
+   * keeping its marked place. K is embedded there too, by StrongCoerce, unless
+   * Magma already coerces it through Z.
+   */
+  L := Compositum(K, Z);
+  d := CyclotomicOrder(Z);
+  subs := [Z];
+  if d mod 4 eq 2 then
+    subs := [CyclotomicField(d div 2), Z];
+  end if;
+  agrees := func<L | &and[L!E.1 eq StrongCoerce(L, E.1) : E in subs]>;
+  if agrees(L) then
+    return L;
+  end if;
+  L1 := NumberField(DefiningPolynomial(L) : DoLinearExtension);
+  for E in subs do
+    ok, x := IsCoercible(L1, E.1);
+    if not ok then
+      Embed(E, L1, StrongCoerce(L1, E.1));
+    end if;
+  end for;
+  if Type(K) ne FldRat and not IsCoercible(L1, K.1) then
+    Embed(K, L1, StrongCoerce(L1, K.1));
+  end if;
+  assert agrees(L1);
+  return L1;
+end function;
+
 function get_compositum_field(wt_base_field, chi)
   /*
    * Computes the compositum of the weight base field and the field of definition
@@ -223,7 +259,7 @@ function get_compositum_field(wt_base_field, chi)
     if chi_field cmpeq Rationals() then
       return wt_base_field;
     else
-      return Compositum(wt_base_field, chi_field);
+      return strongly_embedded_compositum(wt_base_field, chi_field);
     end if;
   end if;
 end function;
