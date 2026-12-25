@@ -201,6 +201,42 @@ function SIntegralPseudoBasis(OH,S) // (OH::AlgAssVOrd, S::SeqEnum) -> SeqEnum
    end for;
    return NOHB;
 end function;
+function strongly_embedded_compositum(K, Z)
+  /*
+   * The compositum L of K and the cyclotomic field Z, such that Magma's plain
+   * coercion of Z, and of the subfield of Z holding the character values,
+   * agrees with StrongCoerce. The Hecke matrices embed the character values by
+   * StrongCoerce; without this, a user comparing them with L!chi(I) could get
+   * a different root of unity. Compositum fixes its own embeddings, which can
+   * disagree with StrongCoerce when K and Z share a subfield, and Magma refuses
+   * to replace them; in that case L is rebuilt from its defining polynomial,
+   * keeping its marked place. K is embedded there too, by StrongCoerce, unless
+   * Magma already coerces it through Z.
+   */
+  L := Compositum(K, Z);
+  d := CyclotomicOrder(Z);
+  subs := [Z];
+  if d mod 4 eq 2 then
+    subs := [CyclotomicField(d div 2), Z];
+  end if;
+  agrees := func<L | &and[L!E.1 eq StrongCoerce(L, E.1) : E in subs]>;
+  if agrees(L) then
+    return L;
+  end if;
+  L1 := NumberField(DefiningPolynomial(L) : DoLinearExtension);
+  for E in subs do
+    ok, x := IsCoercible(L1, E.1);
+    if not ok then
+      Embed(E, L1, StrongCoerce(L1, E.1));
+    end if;
+  end for;
+  if Type(K) ne FldRat and not IsCoercible(L1, K.1) then
+    Embed(K, L1, StrongCoerce(L1, K.1));
+  end if;
+  assert agrees(L1);
+  return L1;
+end function;
+
 function get_compositum_field(wt_base_field, chi)
   /*
    * Computes the compositum of the weight base field and the field of definition
@@ -223,7 +259,7 @@ function get_compositum_field(wt_base_field, chi)
     if chi_field cmpeq Rationals() then
       return wt_base_field;
     else
-      return Compositum(wt_base_field, chi_field);
+      return strongly_embedded_compositum(wt_base_field, chi_field);
     end if;
   end if;
 end function;
@@ -717,7 +753,11 @@ function ProjectiveLineOrbits(P1, P1rep, d, unit_map, units, split_map : DoStabs
   // elements of P1 which get used later.
   assert Type(chi) eq GrpHeckeElt;
   if not IsTrivial(chi) then
-    psi := FiniteModulusCharFromHeckeChar(chi);
+    // twist_factor evaluates psi at the lower right entry d of a matrix in
+    // Gamma_0(N); twisting by chi^-1 there makes the space have character chi,
+    // the convention of the indefinite method (which evaluates chi at the upper
+    // left entry) and of EisensteinBasis.
+    psi := FiniteModulusCharFromHeckeChar(chi^-1);
     CosetRepDict := coset_rep_dict(P1, P1rep, d, quot);
   else
     psi := 0;
@@ -786,7 +826,8 @@ function twist_factor(PLD, gamma, x : F:=0)
     coset_rep_y_mod_N := PLD`CosetRepDict[y];
     det_coset_rep_y := Determinant(coset_rep_y_mod_N);
 
-    coset_rep_y_detinv_lift := det_coset_rep_y @@ PLD`Quotient[2];
+    Rd, red := Explode(PLD`Quotient);
+    coset_rep_y_detinv_lift := ((red(det_coset_rep_y))^-1) @@ red;
     assert IsCoprime(ideal<ZF | det_coset_rep_y>, N);
     coset_rep_y_invdet := Matrix(ZF, 
                             [[coset_rep_y_mod_N[2][2], -coset_rep_y_mod_N[1][2]],
@@ -830,7 +871,16 @@ function InvariantSpace(PLD, orbit_idx, weight_map, weight_dim, compositum_field
       w := EltToShiftedHalfWeight(nrd_s, weight) * weight_map(s);
     end if;
       
-    V1 meet:= Kernel(w - twist_factor(PLD, s, x) * IdentityMatrix(F, weight_dim));
+    // Embed the weight base field into F as HeckeOperatorDefiniteBig does:
+    // Magma's automatic coercion can choose a different embedding, and the
+    // invariant space would then not match the Hecke matrices.
+    if BaseRing(w) cmpne F then
+      w := StrongCoerceMatrix(F, w);
+    end if;
+    // The character value goes into F by StrongCoerce too: where the weight
+    // base field and Q(zeta_d) share a subfield (e.g. Q(sqrt5) in Q(zeta_5)),
+    // Magma's coercion may embed it inconsistently with the weight matrices.
+    V1 meet:= Kernel(w - twist_factor(PLD, s, x : F:=F) * IdentityMatrix(F, weight_dim));
     if Rank(V1) eq 0 then break; end if;
   end for;
 
@@ -1559,7 +1609,11 @@ function HeckeOperatorDefiniteBig(M, p : Columns:="all", opposite_mode:=false)
                       if irrat_neb_field then
                         weight_matrix := StrongCoerceMatrix(F, weight_matrix);
                       end if;
-                      Y := twist_factor(PLDl, quat1, FDm[CFDm[mm]])^-1 * weight_matrix;
+                      // StrongCoerce the character value as well, so that it
+                      // and the weight matrix use the same embedding into F.
+                      tf := irrat_neb_field select twist_factor(PLDl, quat1, FDm[CFDm[mm]] : F:=F)
+                                            else twist_factor(PLDl, quat1, FDm[CFDm[mm]]);
+                      Y := tf^-1 * weight_matrix;
                       X := X + Y;
                       InsertBlock(~Tplm, X, (n-1)*wd+1, (mm-1)*wd+1);
                     end if;
