@@ -43,6 +43,8 @@ end for;
 // before, DiamondOperator failed with "Arguments are not compatible". Over
 // Q(sqrt 13) (narrow class number 1) at P13, <J> is chi(J) times the identity,
 // for characters of order 6 in weight [3,3] and order 3 in weight [4,4].
+// The value chi(J) enters K by StrongCoerce, as the twist factors do; Magma's
+// plain coercion K!chi(J) can pick a different embedding of Q(zeta_d) in K.
 F := NumberField(x^2 - 13);
 ZF := Integers(F);
 assert NarrowClassNumber(F) eq 1;
@@ -59,6 +61,6 @@ for dk in [<6, 3>, <3, 4>] do
     J := Factorization(q*ZF)[1][1];
     D := DiamondOperator(M, J);
     assert D*T eq T*D;
-    assert D eq K!chi(J) * IdentityMatrix(K, Nrows(D));
+    assert D eq StrongCoerce(K, chi(J)) * IdentityMatrix(K, Nrows(D));
   end for;
 end for;
