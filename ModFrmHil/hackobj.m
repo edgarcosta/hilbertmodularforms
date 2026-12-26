@@ -1208,9 +1208,6 @@ intrinsic QuaternionOrder(M::ModFrmHil) -> AlgAssVOrd
   // elliptic orders [3,3,11,11] for an Eichler order of prime level of norm
   // 31, which is not consistent with index 32 over signature (0; 2,3,11).
   // The dimensions computed from it cannot be trusted.
-  require definite or Degree(F) lt 5 :
-    "The indefinite method is not reliable over fields of degree 5 or more:",
-    "Magma's Fuchsian group data is inconsistent there";
  
   // When NewLevel ne disc, M is computed as a subspace of M`Ambient, 
   // which is the space with same Level, and with NewLevel = disc.
