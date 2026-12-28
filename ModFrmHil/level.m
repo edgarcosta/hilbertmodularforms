@@ -624,8 +624,11 @@ HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight
   IsTrivialCoefficientModule := IsLevelOne and IsParallelWeightTwo;
 
   Gamma_datum := cIdealDatum(Gamma, N : chi:=chi, HeckeMatrixField:=HeckeMatrixField);
-  if O eq Op then
-    // this happens if the narrow class number is 1
+  // Share the datum only when the two components are the same group. Two
+  // classes can have equal left orders with different Fuchsian groups, each
+  // with its own presentation; using Gamma's for Gammap writes this block in
+  // another basis of H^1 than the other blocks of component indp.
+  if IsIdentical(Gamma, Gammap) then
     Gammap_datum := Gamma_datum;
   else
     Gammap_datum := cIdealDatum(Gammap, N : chi:=chi, HeckeMatrixField:=HeckeMatrixField);
