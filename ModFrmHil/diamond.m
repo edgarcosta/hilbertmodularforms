@@ -133,7 +133,11 @@ function operator(M, p, op)
                        // which is the WRONG field for the induced H^1 action and makes
                        // the coefficient module inconsistent (y * Zp fails).
                        // Normalize p_reps to always be a list
-                       if Type(p_reps) ne SeqEnum then
+                       // HeckeMatrix2 returns no norms when p divides the norm
+                       // of an ideal class representative.
+                       if not assigned p_reps then
+                         p_reps := [];
+                       elif Type(p_reps) ne SeqEnum then
                          p_reps := [p_reps];
                        end if;
         when "AL"    : Tp_big := HeckeMatrix2(
