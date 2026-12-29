@@ -923,13 +923,14 @@ ii := Min([i : i in [1..#ords] | #ords_short_vals[i] gt 0 ] cat [1]);
 
         // even if norm is coprime, the support might not be.
         // Magma's Neighbors (behind ElementsOfNorm) can fail "assert min_val eq 0"
-        // or "No solution exists" at a prime over a rational prime that ramifies
-        // in F, even when that prime itself is unramified, so count elements
-        // when P (which need not be prime) has such a prime factor.
+        // or "No solution exists" at a prime ramified over Q, and at a prime over
+        // the same rational prime as a prime of the support, on ideals supported
+        // there, even though their norms are coprime to it. Count elements when
+        // P (which need not be prime) has such a prime factor.
         if P notin support and (Type(P) eq RngInt or
            forall{t : t in Factorization(P) |
-                  forall{u : u in Decomposition(F, Minimum(t[1])) |
-                         RamificationDegree(u[1]) eq 1}}) then
+                  RamificationDegree(t[1]) eq 1 and
+                  forall{Q : Q in support | Minimum(Q) ne Minimum(t[1])}}) then
           can_find_nbrs := [true : i in [1..h]];
           for i in inds do
             g := ridls_colon_norms_gens[j][i] * gP;

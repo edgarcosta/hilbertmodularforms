@@ -1,5 +1,6 @@
-// Over the quintic field of discriminant 161121, 3 ramifies, and the prime P
-// of norm 9 above 3 does not. Magma's Neighbors, which precompute_tps reaches
+// Over the quintic field of discriminant 161121, the right ideal class
+// representatives are supported on a prime of norm 3, and the prime P of norm 9
+// lies over 3 too. Magma's Neighbors, which precompute_tps reaches
 // through ElementsOfNorm, can still fail at P with "assert min_val eq 0" or
 // "No solution exists" in package/Algebra/AlgAss/ideals.m, depending on the
 // right ideal class representatives, which are random. With Magma 2.30-1 the
