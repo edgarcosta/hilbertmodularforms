@@ -1285,7 +1285,9 @@ function best_column(f, P)
   if exists(i){i: i in known | i notin zeros[1]} then
     return i;
   end if;
-  if assigned f`best_column then
+  // The cached column was chosen for several newforms at once,
+  // so check that it is usable for f
+  if assigned f`best_column and v[f`best_column] ne 0 then
     return f`best_column;
   end if;
 
@@ -1330,8 +1332,13 @@ function best_column(f, P)
     end if;
   end for;
   if best ne 0 then
+    // Every newform is nonzero somewhere in known join {best},
+    // but only cache best for those that are nonzero at best
     for j := 1 to #newforms do
-      newforms[j]`best_column := best;
+      bool, vj := HasAttribute(newforms[j], "coords_raw");
+      if bool and vj[best] ne 0 then
+        newforms[j]`best_column := best;
+      end if;
     end for;
   else
     _, best := Max(scores); 
