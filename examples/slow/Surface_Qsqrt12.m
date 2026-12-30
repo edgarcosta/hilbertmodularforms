@@ -5,13 +5,13 @@
 // PSL2(O) on H x H, weights [2,4,6,6,8]. Our H x H component is its invariant subring under
 // (z1,z2) -> (eps z1, eps' z2), eps = 2+sqrt3; the other component is H x H^-.
 // Expected: 2 components, certified, each dimension 2
-// Resources: >4 hours CPU (timed out at 4h)
 printf "HilbertModularVariety on Q(sqrt(3)) (disc=12), level 1 (h+=2)...";
 t0 := Cputime(); walltime := Time();
 F := QuadraticField(3);
 ZF := Integers(F);
 NN := 1*ZF;
-comp_data, schemes, certified := HilbertModularVariety(F, NN : MaxB := 30);
+comp_data, schemes, certified := HilbertModularVariety(F, NN
+    : MaxB := 30, JacobianGenerator := true);
 assert certified;
 assert #Keys(comp_data) eq 2;
 assert #schemes eq 2;

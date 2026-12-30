@@ -252,6 +252,14 @@ procedure weighted_jacobian_candidate(gens, indices, Mk, ~expansions, ~candidate
   end try;
 end procedure;
 
+function component_hilbert_series(F, N, support)
+  Q<t> := FunctionField(Rationals());
+  // HilbertSeries(Gamma) indexes weight 2m by t^m.
+  return &+[Q | Evaluate(HilbertSeries(CongruenceSubgroup("GL+", "Gamma0", F, N, bb)), t^2)
+      : bb in support];
+end function;
+
+
 intrinsic ConstructGeneratorsAndRelations(
   M::ModFrmHilDGRng,
   N::RngOrdIdl,
@@ -290,20 +298,23 @@ See also ApproximateGradedRing}
   Gens := AssociativeArray();
   Relations := AssociativeArray();
   Monomials := AssociativeArray();
-  n := Degree(BaseField(M));
+  F := BaseField(M);
+  n := Degree(F);
   CoeffCount := NumberOfCoefficients(M);
 
   have_dim_formula := IdealClassesSupport eq NarrowClassGroupReps(M) and not Symmetric;
   tryJacobian := JacobianGenerator and not Symmetric;
-  if tryJacobian and ClassNumber(BaseField(M)) ne 1 then
+  if tryJacobian and ClassNumber(F) ne 1 then
     vprint HilbertModularForms : "Jacobian declined: ordinary class number is not one";
     tryJacobian := false;
   end if;
+  use_component_dimensions := tryJacobian and ComputeNewGenerators and not have_dim_formula
+      and IsRealQuadraticField(F) and Type(IdealClassesSupport) eq SeqEnum
+      and #IdealClassesSupport eq 1 and IdealClassesSupport[1] in NarrowClassGroupReps(M);
   jacobianExpansions := AssociativeArray();
   KnownRelations := false;
 
-  // Computing Trace forms 
-  F := BaseField(M);
+  // Computing Trace forms
   bound := 500;
   I := IdealsUpTo(bound, F);
   while #I lt NumberOfTraceForms do
@@ -368,10 +379,11 @@ See also ApproximateGradedRing}
     vprintf HilbertModularForms : "Weight: %o, Gens = %o\n", k, [<elt, #Gens[elt]> : elt in Keys(Gens)];
     Mk := HMFSpace(M, N, [k : i in [1..n]]);
 
+    knownDim := false;
     if have_dim_formula then
-      // Before we evaluate monomials, make sure precision is high enough
-      // NOTE: we don't have dimensions per component
-      require CoeffCount ge Dimension(Mk): "Precision is too low in comparison to the dimension of the space";
+      knownDim := Dimension(Mk);
+      require CoeffCount ge knownDim :
+          "Precision is too low in comparison to the dimension of the space";
     end if;
 
 
@@ -411,7 +423,13 @@ See also ApproximateGradedRing}
 
     if k le MaxWeightGens and not IsDefined(PrecomputedGens, k) and ComputeNewGenerators then
 
-      knownDim := have_dim_formula select Dimension(Mk) else false;
+      if use_component_dimensions then
+        if not assigned component_dimensions then
+          P := PowerSeriesRing(Rationals(), Min(MaxWeightGens, MaxWeightRelations) + 1);
+          component_dimensions := P!component_hilbert_series(F, N, IdealClassesSupport);
+        end if;
+        knownDim := Integers()!Coefficient(component_dimensions, k);
+      end if;
 
       augmentedBasis := weightedSymBasis;
       if tryJacobian and (knownDim cmpeq false or #augmentedBasis lt knownDim) then
@@ -447,9 +465,14 @@ See also ApproximateGradedRing}
           end if;
         end for;
       end if;
+      // The trace-form complement in ExtendBasis uses all components.
+      completionDim := false;
+      if have_dim_formula or (knownDim cmpne false and #augmentedBasis eq knownDim) then
+        completionDim := knownDim;
+      end if;
       basisWeightk := ExtendBasis(augmentedBasis, Mk :
                                   Alg := Alg,
-                                  KnownMkDimension := knownDim,
+                                  KnownMkDimension := completionDim,
                                   IdealClassesSupport := IdealClassesSupport,
                                   TraceFormIdeals := TraceFormIdeals,
                                   Symmetric := Symmetric);
@@ -460,16 +483,13 @@ See also ApproximateGradedRing}
       if #newGens gt 0 then
           Gens[k] := newGens;
       end if;
-
-      vprintf HilbertModularForms : "Weight: %o Dim: %o, fromLowerWeightDim: %o\n", k,  knownDim, fromLowerWeightDim;
     end if;
 
     ///////////////////////////////////
     // VPRINT INFO.
     newgens := IsDefined(Gens, k) select #Gens[k] else 0;
 
-    // TODO: we don't have dimensions per component
-    dim := have_dim_formula select Dimension(Mk) else "??";
+    dim := knownDim cmpeq false select "??" else knownDim;
     weight_str := Sprintf((k gt MaxWeightGens) select "Weight: %o > MaxWeightGens" else "Weight: %o", k);
     vprintf HilbertModularForms : "%o, Dimension: %o, fromLowerWeightDim: %o, New generators: %o \n", weight_str, dim, fromLowerWeightDim, newgens;
   end for;
@@ -1416,10 +1436,7 @@ intrinsic HilbertSeriesSanityCheck(M::ModFrmHilDGRng, NN::RngOrdIdl, Is::SeqEnum
     F := BaseField(M);
     require IsRealQuadraticField(F) :
         "Component Hilbert series require a real quadratic base field";
-    Q<t> := FunctionField(Rationals());
-    // HilbertSeries(Gamma) indexes weight 2m by t^m.
-    H_trace := &+[Q | Evaluate(HilbertSeries(CongruenceSubgroup("GL+", "Gamma0", F, NN, bb)), t^2)
-        : bb in support];
+    H_trace := component_hilbert_series(F, NN, support);
   end if;
   H_test := &+[HilbertSeries(I) : I in Is];
   vprintf HilbertModularForms: "series from dimension formula = %o\n", H_trace;

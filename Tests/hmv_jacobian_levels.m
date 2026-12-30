@@ -58,6 +58,18 @@ procedure test_jacobian_declined_over_class_number_two()
   assert on[1][2] eq off[1][2] and on[2][4] eq off[2][4];
 end procedure;
 
+procedure test_jacobian_qsqrt3_with_trace_forms()
+  F := QuadraticField(3);
+  N := 1*Integers(F);
+  _, schemes := HilbertModularVariety(F, N
+      : GeneratorWeight := 4, RelationWeight := 4,
+        JacobianGenerator := true, NumberOfTraceForms := 1);
+  P := PowerSeriesRing(Rationals(), 5);
+  assert [Coefficient(P!HilbertSeries(Ideal(X)), 4) : X in schemes] eq [2, 2];
+  assert [Dimension(X) : X in schemes] eq [1, 1];
+end procedure;
+
+test_jacobian_qsqrt3_with_trace_forms();
 test_jacobian_qsqrt2_prime_above_2();
 test_jacobian_qsqrt5_prime_above_2();
 test_jacobian_declined_over_class_number_two();
