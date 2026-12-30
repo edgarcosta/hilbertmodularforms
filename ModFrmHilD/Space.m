@@ -296,7 +296,8 @@ intrinsic NewSubspace(M::ModFrmHilD, N::RngOrdIdl) -> ModFrmHilD
   Mk`Weight := M`Weight;
   Mk`Level := M`Level;
   Mk`Character := M`Character;
-  Mk`MagmaSpace := HeckeCharacterSubspace(NewSubspace(HilbertCuspForms(M), N), M`Character);
+  // HilbertCuspForms(M) is already the subspace for M`Character, and so is its new subspace.
+  Mk`MagmaSpace := NewSubspace(HilbertCuspForms(M), N);
   Mk`EisensteinDimension := 0;
   Mk`Ambient := false;
   Mk`IsCuspidal := true;
@@ -407,7 +408,9 @@ intrinsic HilbertCuspForms(Mk::ModFrmHilD) -> ModFrmHil
   {return the Magma's builtin object}
   if not assigned Mk`MagmaSpace then
 	 //    require IsTrivial(DirichletRestriction(Character(Mk))): "Magma's builtin tools only supports characters which restrict to trivial Dirichlet characters.";
-    MF := HilbertCuspForms(BaseField(Mk), Level(Mk), Character(Mk), Weight(Mk));
+    // Ask for the unprojected space: the quaternion order or algorithm may
+    // still be set below, and the projection onto the character is done here.
+    MF := HilbertCuspForms(BaseField(Mk), Level(Mk), Character(Mk), Weight(Mk) : Project:=false);
     // Optionally force the backend/quaternion order before anything is computed.
     if assigned Mk`MagmaQuaternionOrder then
       SetQuaternionOrder(MF, Mk`MagmaQuaternionOrder);
@@ -559,7 +562,8 @@ intrinsic CuspidalSubspace(M::ModFrmHilD) -> ModFrmHilD
   Mk`Weight := M`Weight;
   Mk`Level := M`Level;
   Mk`Character := M`Character;
-  Mk`MagmaSpace := HeckeCharacterSubspace(HilbertCuspForms(M), M`Character);
+  // HilbertCuspForms(M) is already the subspace for M`Character.
+  Mk`MagmaSpace := HilbertCuspForms(M);
   Mk`EisensteinDimension := 0;
   Mk`Ambient := false;
   Mk`UnitCharacters := M`UnitCharacters;

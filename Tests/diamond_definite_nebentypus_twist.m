@@ -42,7 +42,7 @@ end for;
 assert found;
 assert Order(DirichletRestriction(chi)) eq 2;
 
-M := HilbertCuspForms(F, N, chi, k);
+M := HilbertCuspForms(F, N, chi, k : Project := false);   // the full space, with both characters
 assert IsDefinite(M);
 assert Dimension(M) eq 16;
 
