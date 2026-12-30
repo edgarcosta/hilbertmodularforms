@@ -770,7 +770,9 @@ HeckeMatrix1 := function(O_mother, N, ell, ind, indp, ridsbasis, iotaell, weight
       MH := Htilde*M;
       if &and[MH[i] in Domain(mH) : i in [1..Nrows(Htilde)]] then
         MM := Matrix([mH(MH[i]) : i in [1..Nrows(Htilde)]]);
-        if ellU then
+        // As in the easy case below, return lambda for ell = oo as well:
+        // HeckeMatrix2 records its norm.
+        if ellU or elleqoo then
           return MM, lambda;
         else
           return MM, _;
