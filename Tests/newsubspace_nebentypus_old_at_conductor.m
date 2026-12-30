@@ -42,8 +42,8 @@ for chi in chis do
   check_formula(N, chi, k);
 end for;
 
-// More levels p^e with a character of conductor p^(e-1), at the ramified
-// prime (sqrt5).
+// More levels p^e with a character whose conductor divides p^(e-1),
+// at the ramified prime (sqrt5).
 p5 := Factorization(5*ZF)[1][1];
 for t in [<p5^2, [3,3]>, <p5^3, [3,3]>] do
   N, k := Explode(t);
