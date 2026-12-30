@@ -1009,11 +1009,14 @@ ii := Min([i : i in [1..#ords] | #ords_short_vals[i] gt 0 ] cat [1]);
       // path applies (n*OF = P*Norm(C) with P prime and coprime to
       // Disc(OH)*Norm(C)) and C is OH locally at P, list the P-neighbours
       // of C as lattices once and search them directly (see above).
+      use_neighbours := P notin support;
       nbr_split := false;
       nbr_Img := false;
       nbr_Binv := false;
       if Type(OF) ne RngInt and IsPrime(P) and not ramified then
         nbr_split, nbr_Img, nbr_Binv := splitting_mod_P(OH, P);
+        // ElementsOfNorm can reuse the same invalid splitting in Neighbors.
+        use_neighbours and:= nbr_split;
       end if;
       nbr_lats := AssociativeArray();
       discOH := Discriminant(OH);
@@ -1068,8 +1071,7 @@ ii := Min([i : i in [1..#ords] | #ords_short_vals[i] gt 0 ] cat [1]);
         // If there aren't many elements, it is faster to simply count them
         can_find_nbrs := [false : i in [1..h]];
 
-        // even if norm is coprime, the support might not be
-        if P notin support then
+        if use_neighbours then
           can_find_nbrs := [true : i in [1..h]];
           for i in inds do
             g := ridls_colon_norms_gens[j][i] * gP;
