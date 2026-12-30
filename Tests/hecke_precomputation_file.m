@@ -5,13 +5,6 @@
 // computed ones up to one change of basis, including at primes not saved and
 // for a level at the support of the classes, which uses converted classes.
 
-function intertwined(A, B)
-  n := Nrows(A[1]);
-  V := KMatrixSpace(BaseRing(A[1]), n, n);
-  ker := Kernel(Matrix([&cat[Eltseq(A[k]*b - b*B[k]) : k in [1..#A]] : b in Basis(V)]));
-  return exists{t : t in [1..5] | Determinant(&+[Random([-3..3]) * V!Eltseq(v) : v in Basis(ker)]) ne 0};
-end function;
-
 R<x> := PolynomialRing(Rationals());
 // the power basis of F is not an integral basis
 F<w> := NumberField(x^2 - 40);   // Q(sqrt 10), with w = 2 sqrt 10
@@ -27,12 +20,12 @@ PQ := [P : P in Ps | P + Q eq 1*ZF][1..2];
 _ := [HeckeOperator(MQ, P) : P in PQ];
 assert #QO`RightIdealClasses eq 2 and assigned QO`RightIdealClasses[2]`rids1;
 
-fn := Sprintf("/tmp/hmf_tps_test_%o.txt", Random(10^9));
+fn, fh := TemporaryFile();
+delete fh;
 SaveHeckePrecomputation(QO, fn);
 QO2 := MaximalOrder(QuaternionAlgebra(1*ZF, InfinitePlaces(F)));
 assert not IsIdentical(QO, QO2);
 LoadHeckePrecomputation(QO2, fn);
-System("rm -f " cat fn);
 assert #QO2`RightIdealClasses eq 2;
 // the loaded tps are the saved ones, in coordinates
 t1 := QO`RightIdealClasses[1]`tps;
@@ -47,15 +40,50 @@ end for;
 
 M2 := HilbertCuspForms(F, N, [2, 2] : QuaternionOrder := QO2);
 idx := [1..4] cat [6, 7];
-assert intertwined([HeckeOperator(M, Ps[k]) : k in idx], [HeckeOperator(M2, Ps[k]) : k in idx]);
+A := [HeckeOperator(M, Ps[k]) : k in idx];
+B := [HeckeOperator(M2, Ps[k]) : k in idx];
+assert IsIsomorphic(RModule(A), RModule(B));
 MQ2 := HilbertCuspForms(F, Q, [2, 2] : QuaternionOrder := QO2);
-assert intertwined([HeckeOperator(MQ, P) : P in PQ], [HeckeOperator(MQ2, P) : P in PQ]);
+AQ := [HeckeOperator(MQ, P) : P in PQ];
+BQ := [HeckeOperator(MQ2, P) : P in PQ];
+assert IsIsomorphic(RModule(AQ), RModule(BQ));
 
 // loading needs an order without right ideal classes
 try
   LoadHeckePrecomputation(QO2, fn);
   ok := false;
 catch e
-  ok := true;
+  ok := "already has right ideal classes" in Sprint(e);
 end try;
 assert ok;
+
+// Change only the count in a list of four row indices.
+lines := Split(Read(fn), "\n");
+i := Index(lines, "4 1 2 3 4");
+assert i ne 0;
+lines[i] := "5 1 2 3 4";
+fh := Open(fn, "w");
+Puts(fh, Join(lines, "\n"));
+delete fh;
+QO3 := MaximalOrder(QuaternionAlgebra(1*ZF, InfinitePlaces(F)));
+try
+  LoadHeckePrecomputation(QO3, fn);
+  ok := false;
+catch e
+  ok := "row count" in Sprint(e);
+end try;
+assert ok;
+
+F := QuadraticField(10);
+ZF := Integers(F);
+QO := MaximalOrder(QuaternionAlgebra(1*ZF, InfinitePlaces(F)));
+N := Factorization(13*ZF)[1][1];
+P := Factorization(3*ZF)[1][1];
+M := HilbertCuspForms(F, N, [2, 2] : QuaternionOrder := QO);
+T := HeckeOperator(M, P);
+SaveHeckePrecomputation(QO, fn);
+QO2 := MaximalOrder(QuaternionAlgebra(1*ZF, InfinitePlaces(F)));
+LoadHeckePrecomputation(QO2, fn);
+Remove(fn);
+M2 := HilbertCuspForms(F, N, [2, 2] : QuaternionOrder := QO2);
+assert IsIsomorphic(RModule([T]), RModule([HeckeOperator(M2, P)]));

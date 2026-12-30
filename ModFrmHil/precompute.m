@@ -1381,7 +1381,7 @@ LoadHeckePrecomputation reads it into the same order constructed in another sess
     "The order has no stored right ideal classes";
   A := Algebra(O);
   F := BaseField(A);
-  require Type(F) eq FldNum and IsAbsoluteField(F) :
+  require ISA(Type(F), FldNum) and IsAbsoluteField(F) :
     "The base field must be an absolute number field";
   d := Degree(F);
   recs := O`RightIdealClasses;
@@ -1487,6 +1487,7 @@ another session). O must not have right ideal classes yet.}
       for t in [1..np] do
         P := tps_file_read_zf_ideal(fh, F);
         rows := tps_file_read_ints(fh);
+        error if IsEmpty(rows) or rows[1] ne #rows - 1, "Incorrect row count in Hecke precomputation file";
         rec`tps_rows[P] := rows[2..#rows];
         tP := AssociativeArray(CartesianProduct([1..h], [1..h]));
         for u in [1..tps_file_read_ints(fh)[1]] do
