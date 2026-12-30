@@ -10,11 +10,13 @@ ZF := Integers(F);
 N := ideal<ZF | w^2 + 5*w + 2>;
 Pr := ideal<ZF | 3 + w - w^2>;
 assert Norm(Pr) eq 3 and RamificationDegree(Pr) eq 2;
-for seed in [1, 2, 3] do
-  SetSeed(seed);
-  S := NewSubspace(HilbertCuspForms(F, N, [2, 2, 2]));
-  NF := NewformDecomposition(S);
-  ev := [* HeckeEigenvalue(Eigenform(X), Pr) : X in NF *];
-  chi := CharacteristicPolynomial(HeckeOperator(S, Pr));
-  for a in ev do assert Evaluate(chi, a) eq 0; end for;
-end for;
+SetSeed(1);
+S := NewSubspace(HilbertCuspForms(F, N, [2, 2, 2]));
+NF := NewformDecomposition(S);
+ev := [* HeckeEigenvalue(Eigenform(X), Pr) : X in NF *];
+// LMFDB 3.3.321.1-239.1-a, 3.3.321.1-239.1-b, and 3.3.321.1-239.1-c.
+dims := [Dimension(X) : X in NF];
+assert Sort(dims) eq [1, 21, 39];
+assert ev[Index(dims, 1)] eq -1;
+chi := CharacteristicPolynomial(HeckeOperator(S, Pr));
+for a in ev do assert Evaluate(chi, a) eq 0; end for;
