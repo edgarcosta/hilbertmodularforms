@@ -399,6 +399,9 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
     vprintf ModFrmHil: "Ideal class representative not coprime to ell, recomputing using 1... \n";
 
     ridsold := O`RightIdealClasses[1];
+    // Start from the classes of record 1 once, and replace every class that is
+    // not coprime: resetting ridsnew inside the loop kept only the last one.
+    ridsnew := ridsold;
     for i := 1 to #ClFelts do
       Jold := ridsold[2][i];
       Oold := ridsold[3][i];
@@ -454,7 +457,6 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
       _ := FundamentalDomain(Gammanew, Dnew : StartDomain := domainnew, AssertDomain := true);
       _ := Group(Gammanew);
 
-      ridsnew := ridsold;
       ridsnew[1][i] := Norm(Jnew);
       ridsnew[2][i] := Jnew;
       ridsnew[3][i] := Onew;
