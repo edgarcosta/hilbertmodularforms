@@ -1623,7 +1623,19 @@ function AtkinLehnerDefiniteBig(M, p)
 
    N := Level(M) / Discriminant(QuaternionOrder(M));
    e := Valuation(N, p); 
-   assert e gt 0;
+   if e eq 0 then
+      // p divides the discriminant of the quaternion algebra, so the whole
+      // space is new at p. There W_p and T_p both act through the two-sided
+      // ideal of norm p, and w_p = -a_p for forms new at p in parallel
+      // weight 2 with trivial character.
+      assert Valuation(Discriminant(QuaternionOrder(M)), p) gt 0;
+      error if Seqset(Weight(M)) ne {2} or Order(DirichletCharacter(M)) ne 1,
+         "Atkin-Lehner operators at a prime dividing the discriminant of the",
+         "quaternion order are implemented only in parallel weight 2 with trivial character";
+      Wp := -HeckeOperatorDefiniteBig(M, p);
+      M`ALBig[p] := SparseMatrix(Wp);
+      return Wp;
+   end if;
    pe := p^e;
    NN := N/pe;
    assert ISA(Type(NN), RngOrdIdl); // integral
