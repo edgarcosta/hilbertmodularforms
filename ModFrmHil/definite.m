@@ -786,7 +786,8 @@ function twist_factor(PLD, gamma, x : F:=0)
     coset_rep_y_mod_N := PLD`CosetRepDict[y];
     det_coset_rep_y := Determinant(coset_rep_y_mod_N);
 
-    coset_rep_y_detinv_lift := det_coset_rep_y @@ PLD`Quotient[2];
+    Rd, red := Explode(PLD`Quotient);
+    coset_rep_y_detinv_lift := ((red(det_coset_rep_y))^-1) @@ red;
     assert IsCoprime(ideal<ZF | det_coset_rep_y>, N);
     coset_rep_y_invdet := Matrix(ZF, 
                             [[coset_rep_y_mod_N[2][2], -coset_rep_y_mod_N[1][2]],
