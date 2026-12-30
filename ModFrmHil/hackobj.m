@@ -1110,18 +1110,14 @@ function quaternion_algebra(F, definite, disc)
       // is at the last place.
       A := QuaternionAlgebra<F | -3, -12*F.1>;
     else
-      inf_ram_places := #Factorization(disc);
-      // if the discriminant is 1
-      if inf_ram_places eq 0 then
-        inf_ram_places := InfinitePlaces(F)[(Degree(F) - 1) .. Degree(F)];
-        A := QuaternionAlgebra(1*Integers(F), inf_ram_places : Optimized);
-      elif (inf_ram_places mod 2) eq 0 then
-        // disc has a nonzero even number of prime factors
-        A := QuaternionAlgebra(disc, [] : Optimized);
-      else
-        // disc has a nonzero odd number of prime factors
-        A := QuaternionAlgebra(disc, [InfinitePlaces(F)[Degree(F)]] : Optimized);
-      end if;
+      // The indefinite method needs A split at exactly one infinite place.
+      // Ramify at places 2..n and keep place 1 split, as in the cubic case
+      // above; the finite primes of disc must make the number of ramified
+      // places even.
+      n := Degree(F);
+      error if IsOdd(#Factorization(disc) + n - 1),
+        "No quaternion algebra split at exactly one infinite place has discriminant", disc;
+      A := QuaternionAlgebra(disc, InfinitePlaces(F)[2 .. n] : Optimized);
     end if;
   end if;  
   return A;
@@ -1207,6 +1203,11 @@ intrinsic QuaternionOrder(M::ModFrmHil) -> AlgAssVOrd
       assert exists(disc){t[1] : t in Factorization(Nnew) | t[2] eq 1};
     end if;
   end if;
+
+  // Over Q(zeta_11)^+, Magma's FuchsianGroup returns genus 1084437 with
+  // elliptic orders [3,3,11,11] for an Eichler order of prime level of norm
+  // 31, which is not consistent with index 32 over signature (0; 2,3,11).
+  // The dimensions computed from it cannot be trusted.
  
   // When NewLevel ne disc, M is computed as a subspace of M`Ambient, 
   // which is the space with same Level, and with NewLevel = disc.
