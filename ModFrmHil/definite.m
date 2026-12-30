@@ -201,6 +201,8 @@ function SIntegralPseudoBasis(OH,S) // (OH::AlgAssVOrd, S::SeqEnum) -> SeqEnum
    end for;
    return NOHB;
 end function;
+declare attributes FldNum : CompositaWithCyclotomic;
+
 function get_compositum_field(wt_base_field, chi)
   /*
    * Computes the compositum of the weight base field and the field of definition
@@ -222,8 +224,20 @@ function get_compositum_field(wt_base_field, chi)
     chi_field := (Order(chi) le 2) select Rationals() else CyclotomicField(Order(chi));
     if chi_field cmpeq Rationals() then
       return wt_base_field;
-    else
+    elif Type(wt_base_field) ne FldNum then
       return Compositum(wt_base_field, chi_field);
+    else
+      // Compositum builds a new field on each call, and Magma does not
+      // identify isomorphic fields built separately, so build it once per
+      // weight base field and order: every caller must get the same field.
+      if not assigned wt_base_field`CompositaWithCyclotomic then
+        wt_base_field`CompositaWithCyclotomic := AssociativeArray();
+      end if;
+      d := Order(chi);
+      if not IsDefined(wt_base_field`CompositaWithCyclotomic, d) then
+        wt_base_field`CompositaWithCyclotomic[d] := Compositum(wt_base_field, chi_field);
+      end if;
+      return wt_base_field`CompositaWithCyclotomic[d];
     end if;
   end if;
 end function;
