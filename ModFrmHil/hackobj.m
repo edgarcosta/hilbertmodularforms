@@ -664,6 +664,20 @@ intrinsic HilbertCuspForms(F::FldNum, N::RngOrdIdl, chi::.,
   require IsCompatibleWeight(chi, k) :
          "The weight should be compatible with the character.";
 
+  // IsCompatibleWeight only checks chi on units. A form of weight k also has
+  // chi_v(-1) = (-1)^k_v at every real place v, which is stronger when some
+  // signature is not that of a unit (e.g. over Q(sqrt3), where chi and
+  // chi * sign agree on units). For a character of the wrong signature the
+  // space is 0. Return a new zero space, not a cached one: the cached space
+  // for chi contains the forms of the characters with the same restriction to
+  // (Z_F/N)^*.
+  if not IsGamma1EisensteinWeight(chi, k) then
+    _, _, _, C := IsArithmeticWeight(F, k);
+    M := HMF0(F, N, 1*Integers(F), chi, k, C);
+    M`Dimension := 0;
+    return M;
+  end if;
+
   return HMF(F, N, k : Chi := chi, QuaternionOrder:=QuaternionOrder);
 end intrinsic;
 
