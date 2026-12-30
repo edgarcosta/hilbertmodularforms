@@ -19,6 +19,7 @@ P11 := ideal<ZF | 11, w + 3>;
 primes := [P4, P5, P9, P11];
 galois_stable := [P4, P5, P9];
 
+// The package gives both values after the fix, with independent checks of commutation, integrality, and Galois conjugacy.
 // eigenvalues of the rational newform in weight [2,4] at P4, P5, P9, P11
 a24 := [2*w - 12, -3*w - 16, -15*w + 18, 33*w - 44];
 // characteristic polynomial of T_P4 on the cubic newform space in weight [2,4]
