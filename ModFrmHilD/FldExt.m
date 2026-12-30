@@ -577,7 +577,11 @@ intrinsic StrongCoerceMatrix(L::Fld, M::AlgMatElt) -> Mtrx
   S := MatrixRing(L, n);
   L_poly := DefiningPolyCoeffs(L);
   if IsSubfield(K, L) then
-    if not IsDefined(K`MatrixRingHoms, <L_poly, n>) then
+    // The cache is keyed by the defining polynomial of L, but a field built
+    // again (for instance by Compositum) has the same polynomial and is not
+    // equal to L, so reuse a cached map only if it lands in L itself.
+    if not IsDefined(K`MatrixRingHoms, <L_poly, n>)
+       or BaseRing(Codomain(K`MatrixRingHoms[<L_poly, n>])) cmpne L then
       ok, r := IsStrongCoercible(L, K.1);
       require ok : "Something's gone wrong, K.1 should be strong coercible into L.";
       phi := hom<K -> L | r>;
