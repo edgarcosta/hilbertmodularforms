@@ -15,6 +15,15 @@ P := [t[1] : t in Factorization(N) | t[1] eq D][1];
 Q := [t[1] : t in Factorization(N) | t[1] ne D][1];
 NF := NewformDecomposition(S);
 assert Sort([Dimension(X) : X in NF]) eq [1, 1, 1, 1, 2, 3];
+
+// Ramifying at Q puts P in the Eichler level, so we can check the sign
+// independently on the same newspace. The trace must be nonzero to detect it.
+O := MaximalOrder(QuaternionAlgebra(Q, RealPlaces(F)));
+S2 := NewSubspace(HilbertCuspForms(F, N, [2, 2, 2]) : QuaternionOrder := O);
+t := Trace(AtkinLehnerOperator(S2, P));
+assert t ne 0;
+assert Trace(AtkinLehnerOperator(S, P)) eq t;
+
 for X in NF do
   for p in [P, Q] do
     W := AtkinLehnerOperator(X, p);
