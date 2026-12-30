@@ -317,8 +317,11 @@ procedure ComputeNewSubspaceBasisMatricesUsingHeckeAction(M, MA)
       V := Kernel(Transpose(BasisMatrix(C)*IP));
   else
       for pp in Factorization(NewLevel(M)/NewLevel(MA)) do
-          // An oldspace from pp only makes sense if the nebentypus is also "old" at pp
-          if (DirichletCharacter(M) cmpeq 1) or IsOne(GCD(pp[1], Conductor(DirichletCharacter(M)))) then
+          // An oldspace from pp exists iff the conductor of the nebentypus divides
+          // Level/pp, which can happen even when pp divides the conductor
+          // (e.g. level pp^3 and conductor pp^2)
+          if (DirichletCharacter(M) cmpeq 1)
+             or Level(M) / Conductor(DirichletCharacter(M)) subset pp[1] then
               new, old := NewAndOldSubspacesUsingHeckeAction(MA, pp[1]);
             V meet:= new;
             C +:= old;
