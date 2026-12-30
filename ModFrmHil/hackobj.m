@@ -24,6 +24,8 @@ import "definite.m":
   BasisMatrixDefinite,
   InnerProductMatrixBig;
 
+import "weight_rep.m" : is_paritious;
+
 import !"Geometry/BianchiNew/hackobj.m" : DimensionBianchi;
 
 QuaternionOrderIntrinsic := QuaternionOrder; 
@@ -1207,6 +1209,13 @@ intrinsic QuaternionOrder(M::ModFrmHil) -> AlgAssVOrd
       assert exists(disc){t[1] : t in Factorization(Nnew) | t[2] eq 1};
     end if;
   end if;
+
+  // In nonparitious weight the indefinite method splits H^1 over a quadratic
+  // extension of the weight field, which is not built over Q(zeta_d) for a
+  // character of order d > 2.
+  chi := DirichletCharacter(M);
+  require definite or is_paritious(Weight(M)) or chi cmpeq 1 or Order(chi) le 2 :
+    "The indefinite method does not support a nonparitious weight with a character of order greater than 2";
  
   // When NewLevel ne disc, M is computed as a subspace of M`Ambient, 
   // which is the space with same Level, and with NewLevel = disc.
