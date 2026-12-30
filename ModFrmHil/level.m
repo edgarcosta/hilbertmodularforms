@@ -441,6 +441,19 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
 
       Dold := Parent(Gammaold`ShimFDDisc[1]);
       z0 := (Gammaold!delta)*Center(Dold);
+      // A large delta puts z0 near the real line, and the change of
+      // variables to a disc centered there loses about
+      // 2*log10((1+|z0|^2)/Im(z0)) digits.  Matrix(g, D) works at the
+      // precision of the value of the center of D, so carry z0 with that many
+      // more digits.  Dnew`prec, and so the side-pairing tolerance Deps, stay
+      // those of Dold; only the matrices for Dnew are computed at zprec.
+      cz0 := ComplexValue(z0);
+      zprec := Dold`prec +
+               Ceiling(2*Log(10, (1 + Abs(cz0)^2)/Imaginary(cz0)));
+      Mdelta := Matrix(Gammaold!delta : Precision := zprec);
+      cc := ComplexField(zprec)!ComplexValue(Center(Dold) : Precision := zprec);
+      z0 := UpperHalfPlane()!((Mdelta[1,1]*cc + Mdelta[1,2])/
+                              (Mdelta[2,1]*cc + Mdelta[2,2]));
 
       c1,r1 := IsometricCircle(Gammaold!domainold[1], Dold);
       c2,r2 := IsometricCircle(Gammaold!domainold[2], Dold);
