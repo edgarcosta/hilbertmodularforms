@@ -19,8 +19,8 @@
 //   1. chi exists and is unique, primitive of conductor N, and totally odd.
 //   2. psi = chi^2 has conductor (18) and psi o sigma = psi^-1, where sigma
 //      generates Gal(F/Q).  Its cubic field lies in the Galois closure L of
-//      g's projective quartic x^4-x^3+6x^2-6x+6, which is the paper's octic
-//      field.
+//      g's projective quartic x^4-x^3+6x^2-6x+6.
+//      The paper's octic is the compositum of this quartic field with F.
 //   3. chi^3 = chi_g o Nm, checked on generators of the ray class group mod
 //      90*oo1*oo2, which contains the moduli of both sides.  Since
 //      chi_g^2 o Nm = 1 (chi_g^2 is the character of F/Q), this says that
@@ -39,10 +39,37 @@
 //      matrix).  The traces at the two primes above 11 differ, so f is not a
 //      base change from Q.
 //
-// Together with cyclic base change (Langlands), checks 2 and 3 and the local
-// conductor computation in the paper place h in S_1(N, chi), which lies in V.
-// Check 4 then identifies the paper's eigenform f with h.  In particular the
-// field cut out by P(rho_f) is L, and Gal(L/F) = A_4.
+// At 2 and 3, projective inertia is cyclic and the determinant of g is
+// unramified, so inertia acts by mu and mu^-1.
+// Their ratio mu^2 has the same kernel on inertia as psi, since projective
+// inertia has order 3 and meets the Klein four group trivially.
+// At 2, neither character is trivial, so conductor exponent 2 forces both to
+// be tame and hence of odd order.
+// They are therefore psi and psi^-1, and twisting by psi gives 1 and psi^2,
+// of total exponent 1.
+//
+// Let eta(n) = KroneckerSymbol(-3, Norm(n)), unramified at all finite primes
+// away from 3.
+// At 3, up to inversion, mu is psi or eta*psi, since eta is the unique
+// nontrivial quadratic character of inertia.
+// The forms h and h (x) eta have inertia characters (1, psi^2) and (eta,
+// eta*psi^2) in some order.
+// Since psi has exponent 2 and eta has exponent 1, these pairs give exponents
+// 2 and 3, respectively.
+//
+// At 5, g has conductor exponent 1 and ramified determinant, so inertia acts
+// by 1 and chi_g.
+// Restricting to the inertia subgroup of index 2 over F reduces the order of
+// chi_g from 4 to 2.
+// Both psi and eta are unramified there, so the exponent stays 1.
+//
+// Exactly one of h and h (x) eta therefore has level N and lies in V by
+// cyclic base change (Langlands) and check 3.
+// Its normalized coefficients satisfy the equations of check 4, with its own
+// coefficients in place of a_h, by multiplicativity at coprime ideals.
+// The equations for h (x) eta have no solution in V, so check 4 identifies
+// the paper's eigenform f with h.
+// In particular the field cut out by P(rho_f) is L, and Gal(L/F) = A_4.
 //
 // The coefficients of g are as in the LMFDB (mf_hecke_nf for 1620.1.l.b).
 // They can be regenerated with Pari/GP:
@@ -133,6 +160,8 @@ procedure test_character_relation(chi, psi)
   assert forall{pp : pp in gens | K!psi(pp)^2 * chig(Norm(pp)) eq K!chi(pp)};
 end procedure;
 
+octic := PT![20,-30,5,5,6,-7,4,-3,1];
+
 procedure test_psi_field(psi)
   // the cubic field cut out by psi lies in the projective field L of g
   R, mR := RayClassGroup(18*ZF, [1,2]);
@@ -149,24 +178,26 @@ procedure test_psi_field(psi)
     end if;
   end for;
   assert E cmpne 0;
-  P<x> := PolynomialRing(Rationals());
-  L := OptimizedRepresentation(NumberField(DefiningPolynomial(SplittingField(x^4-x^3+6*x^2-6*x+6))));
-  assert Degree(L) eq 24;
+  quartic := T^4-T^3+6*T^2-6*T+6;
+  assert IsIsomorphic(NumberField(octic), Compositum(NumberField(quartic), F));
+  L := OptimizedRepresentation(NumberField(DefiningPolynomial(SplittingField(quartic))));
+  assert Degree(L) eq 24 and IsSubfield(F, L);
   assert Degree(Compositum(L, E)) eq 24;
-  // L has ramification index 3 at 2 and 3 (unramified in F), so inertia
-  // there has order 3 in Gal(L/F) = A_4; this gives the level of h
+  // Since F is unramified at 2 and 3, these indices give the orders of
+  // projective inertia over F.
   OL := MaximalOrder(L);
   assert forall{p : p in [2, 3] | RamificationIndex(Decomposition(OL, p)[1][1]) eq 3};
 end procedure;
 
 
-procedure test_quadratic_quotients()
+procedure test_quadratic_quotients(chi, psi)
   // residue symbols of -1, (1+s)/2, 2, 3, s at the primes in rows 1,2,3,5,7
   // of Table 1, all of projective order 3: rank 5 over F_2
   units := [F!-1, (1+s)/2, F!2, F!3, s];
   primes := [((-3*s+1)/2)*ZF, ((-3*s-1)/2)*ZF, (-2*s-1)*ZF, ((s+11)/2)*ZF, ((-5*s-1)/2)*ZF];
   rows := [];
   for pp in primes do
+    assert ProjOrder(K!psi(pp)*BC(pp), K!chi(pp)) eq 3;
     k, mk := ResidueClassField(pp);
     Append(~rows, [IsSquare(mk(u)) select 0 else 1 : u in units]);
   end for;
@@ -183,7 +214,7 @@ assert forall{pp : pp in PrimesUpTo(PREC, F : coprime_to := 30*ZF) |
 assert K!psi(((1+3*s)/2)*ZF) eq z^4 and K!psi(((1-3*s)/2)*ZF) eq z^8;
 test_character_relation(chi, psi);
 test_psi_field(psi);
-test_quadratic_quotients();
+test_quadratic_quotients(chi, psi);
 
 // ---- identification inside the Hecke-stable space V (top level, so that the
 // local functions below can see chi and psi) ----
@@ -211,19 +242,27 @@ end function;
 coprime := [nn : nn in ids | Gcd(Norm(nn), 30) eq 1 and Norm(nn) le B];
 bads := [bb : bb in ids | bb ne 1*ZF and
          forall{fa : fa in Factorization(bb) | Gcd(Norm(fa[1]), 30) ne 1}];
-rows := []; rhs := [];
-for nn in coprime do
-  r := [K!0 : _ in ids]; r[idx(nn)] := 1;
-  Append(~rows, r); Append(~rhs, nn eq 1*ZF select K!1 else hval(nn));
-end for;
-for bb in bads, nn in coprime do
-  if nn ne 1*ZF and Norm(bb*nn) le B then
-    r := [K!0 : _ in ids]; r[idx(bb*nn)] := 1; r[idx(bb)] := -hval(nn);
-    Append(~rows, r); Append(~rhs, K!0);
-  end if;
-end for;
-ok, x, ker := IsConsistent(A*Transpose(Matrix(K, rows)), Vector(K, rhs));
-assert #rows eq 66;
+function conditions(D)
+  rows := []; rhs := [];
+  for nn in coprime do
+    v := hval(nn)*KroneckerSymbol(D, Norm(nn));
+    r := [K!0 : _ in ids]; r[idx(nn)] := 1;
+    Append(~rows, r); Append(~rhs, v);
+    for bb in bads do
+      if nn ne 1*ZF and Norm(bb*nn) le B then
+        r := [K!0 : _ in ids]; r[idx(bb*nn)] := 1; r[idx(bb)] := -v;
+        Append(~rows, r); Append(~rhs, K!0);
+      end if;
+    end for;
+  end for;
+  assert #rows eq 66;
+  return A*Transpose(Matrix(K, rows)), Vector(K, rhs);
+end function;
+
+C, rhs := conditions(-3);
+assert not IsConsistent(C, rhs);
+C, rhs := conditions(1);
+ok, x, ker := IsConsistent(C, rhs);
 assert ok and Dimension(ker) eq 0;
 h := x*A;
 a := func<nn | h[idx(nn)]>;
@@ -243,8 +282,7 @@ assert not IsSquare(K!5);
 
 // projective orders vs residue degrees of the octic over F
 P<y> := PolynomialRing(F);
-fac := Factorization(P!(PolynomialRing(Rationals())!
-         [20,-30,5,5,6,-7,4,-3,1]));
+fac := Factorization(P!octic);
 assert #fac eq 2 and Degree(fac[1][1]) eq 4;
 K4 := ext<F | fac[1][1]>;
 O4 := MaximalOrder(K4);
