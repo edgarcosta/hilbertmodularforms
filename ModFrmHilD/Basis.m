@@ -128,14 +128,12 @@ intrinsic CuspFormBasisViaTrace(Mk::ModFrmHilD : IdealClassesSupport:=false, fai
   ZF := Integers(F);
   C := NarrowClassGroupReps(M);
   dim := CuspDimension(Mk : version := "trace"); // Change this to : version := "trace" later
-  m,p := Conductor(chi);
+  m := Conductor(chi);
   _, ii := Modulus(chi); // Modulus
 
   // Requirements
   require m eq 1*ZF: "Only supports characters with trivial conductor";
-  if #p ne 0 then print "Warning : Narrow ray class groups have not been tested yet"; end if;
   require #Set(k) eq 1: "Not implemented for nonparallel weights";
-  require (k[1] mod 2) eq 0: "Not implemented for odd weights";
 
   // Ideal bound 
   // Eran: Why is this a fixed bound??
