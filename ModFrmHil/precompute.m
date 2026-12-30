@@ -494,6 +494,139 @@ function gcd_of_quad_form(M)
   return GCD([M[i,i] : i in [1..Nrows(M)]] cat [2*m : m in Eltseq(M)]);
 end function;
 
+/////////////////   NEIGHBOURS AS LATTICES (LARGE PRIMES)   ////////////////
+
+// ElementsOfNorm(C, n) builds each P-neighbour of C as an ideal and calls
+// IsPrincipal on it; the ideal arithmetic costs far more than the lattice
+// search. When C is the maximal order locally at P, the neighbours are the
+// preimages of the NP+1 one-sided ideals of O/PO = M_2(k), so each one is a
+// sublattice of C cut out by linear conditions mod P on its Z-basis.
+
+// The images mod P of the elements xs under the splitting given by Img and
+// Binv (see splitting_mod_P), or false if some x is not integral at P.
+function images_mod_P(xs, Img, Binv)
+  kk := BaseRing(Img);
+  p := Characteristic(kk);
+  Cs := Matrix(Rationals(), [Flat(x) : x in xs])*Binv;
+  den := Denominator(Cs);
+  if den mod p eq 0 then
+    return false, _;
+  end if;
+  Cp := ChangeRing(ChangeRing(den*Cs, Integers()), GF(p))*(GF(p)!den)^-1;
+  return true, ChangeRing(Cp, kk)*Img;
+end function;
+
+// A splitting O/PO -> M_2(k) on a Z-basis of O, as a matrix over k whose
+// rows are the images (a11, a12, a21, a22) of the basis elements, and the
+// inverse of the matrix of that basis; returns false if the splitting Magma
+// gives is not a ring homomorphism mod P on the basis.
+function splitting_mod_P(OH, P)
+  _, m := pMatrixRing(OH, P : Precision := 20);
+  Zp := Integers(BaseRing(Codomain(m)));
+  kk, red := ResidueClassField(Zp);
+  ZB := ZBasis(OH);
+  rows := [];
+  for b in ZB do
+    E := Eltseq(m(b));
+    if exists{e : e in E | Valuation(e) lt 0} then
+      return false, _, _, _;
+    end if;
+    Append(~rows, [kk| red(Zp!e) : e in E]);
+  end for;
+  Img := Matrix(kk, #ZB, 4, &cat rows);
+  Binv := Matrix(Rationals(), [Flat(b) : b in ZB])^-1;
+  ok, ImgProd := images_mod_P([ZB[a]*ZB[b] : a, b in [1..#ZB]], Img, Binv);
+  if not ok then
+    return false, _, _, _;
+  end if;
+  imgs := [Matrix(kk, 2, 2, Eltseq(Img[k])) : k in [1..#ZB]];
+  for a, b in [1..#ZB] do
+    if Matrix(kk, 2, 2, Eltseq(ImgProd[(a-1)*#ZB + b])) ne imgs[a]*imgs[b] then
+      return false, _, _, _;
+    end if;
+  end for;
+  return true, Img, Binv, kk;
+end function;
+
+// The P-neighbours of the lattice with Z-basis ZB, as integer matrices whose
+// rows give a Z-basis in terms of ZB, or false if the lattice is not O_P
+// locally at P. These are right ideals of its right order if right is true,
+// and left ideals of its left order otherwise, matching Neighbors.
+function neighbour_lattices(ZB, Img, Binv, right)
+  kk := BaseRing(Img);
+  d := #ZB;
+  p := Characteristic(kk);
+  Fp := PrimeField(kk);
+  f := Degree(kk, Fp);
+  ok, Phi := images_mod_P(ZB, Img, Binv); // rows (a11, a12, a21, a22)
+  if not ok then return false, _; end if;
+  flat := func< V | Matrix(Fp, Nrows(V), Ncols(V)*f,
+                           &cat[&cat[Eltseq(V[r,c], Fp) : c in [1..Ncols(V)]]
+                                : r in [1..Nrows(V)]]) >;
+  if Rank(flat(Phi)) ne 4*f then
+    return false, _;
+  end if;
+  pI := p*IdentityMatrix(Integers(), d);
+  lats := [];
+  for w in [[kk| 1, c] : c in kk] cat [[kk| 0, 1]] do
+    // right: w*A = 0, so the columns of A lie on a line;
+    // left: A*w = 0, so the rows of A do
+    if right then
+      W := Matrix(kk, 4, 2, [w[1],0, 0,w[1], w[2],0, 0,w[2]]);
+    else
+      W := Matrix(kk, 4, 2, [w[1],0, w[2],0, 0,w[1], 0,w[2]]);
+    end if;
+    K := ChangeRing(KernelMatrix(flat(Phi*W)), Integers());
+    T := HermiteForm(VerticalJoin(K, pI));
+    Append(~lats, RowSubmatrix(T, 1, d));
+  end for;
+  return true, lats;
+end function;
+
+// Whether ElementsOfNorm(C, n) would take its Neighbors path (n*OF =
+// P*Norm(C), P coprime to Disc(OH)*Norm(C)) and C is OH locally at P;
+// if so, also the P-neighbours of C as lattices and the side used.
+function neighbour_data(C, ZB, n, P, discOH, split, Img, Binv)
+  if not split then
+    return <false>;
+  end if;
+  OF := Order(P);
+  nmC := Norm(C);
+  if n*OF ne P*nmC or P + discOH*nmC ne 1*OF then
+    return <false>;
+  end if;
+  right := IsRightIdeal(C);
+  ok, lats := neighbour_lattices(ZB, Img, Binv, right);
+  return ok select <true, lats, right> else <false>;
+end function;
+
+// One element of norm n in each lattice of lats (as returned by
+// neighbour_lattices) that contains one, like ElementsOfNorm(C, n : ModUnits).
+function elements_of_norm_in_lattices(ZB, lats, n)
+  A := Universe(ZB);
+  Gram, B := twisted_trace_form(ZB, n);
+  elts := [A| ];
+  if not IsIntegral(B) then
+    return elts;
+  end if;
+  for T in lats do
+    L := LatticeWithGram(T*Gram*Transpose(T) : CheckPositive:=false);
+    L := LLL(L : Delta:=0.9999, Eta:=0.5001, DeepInsertions:=true, Proof:=false);
+    SVP := ShortVectorsProcess(L, B, B);
+    s, l := NextVector(SVP);
+    while l ne -1 do
+      c := Eltseq(Vector(Integers(), Eltseq(s))*T);
+      x := &+[A| c[k]*ZB[k] : k in [1..#ZB]];
+      if Norm(x) eq n then
+        Append(~elts, x);
+        break;
+      end if;
+      s, l := NextVector(SVP);
+    end while;
+  end for;
+  return elts;
+end function;
+
 ////////////////////////   PRECOMPUTATION   ///////////////////////////
 
 // Let I1, .., Ih denote the ridls.  For a prime power P = PP^eP,
@@ -871,6 +1004,20 @@ ii := Min([i : i in [1..#ords] | #ords_short_vals[i] gt 0 ] cat [1]);
       ridls_colons := OH`RightIdealClasses[record_idx]`rids_colons;
 
       mod_units := [false : j in [1..h]];
+
+      // For ElementsOfNorm(C, n) on the colons C below: when its Neighbors
+      // path applies (n*OF = P*Norm(C) with P prime and coprime to
+      // Disc(OH)*Norm(C)) and C is OH locally at P, list the P-neighbours
+      // of C as lattices once and search them directly (see above).
+      nbr_split := false;
+      nbr_Img := false;
+      nbr_Binv := false;
+      if Type(OF) ne RngInt and IsPrime(P) and not ramified then
+        nbr_split, nbr_Img, nbr_Binv := splitting_mod_P(OH, P);
+      end if;
+      nbr_lats := AssociativeArray();
+      discOH := Discriminant(OH);
+
       for j := 1 to h do
         if j notin rows then
           Append(~ts_raw, [[] : i in [1..h]]);
@@ -940,7 +1087,12 @@ ii := Min([i : i in [1..#ords] | #ords_short_vals[i] gt 0 ] cat [1]);
               num_sv +:= #ShortVectors(L,b,b);
             end for;
             // print "num_sv = ", num_sv;
-            num_units := #NormOneGroup(LeftOrder(ridls_colons[<j,i>]) : ModScalars);
+            LO := LeftOrder(ridls_colons[<j,i>]);
+            if not assigned LO`norm_one_units_mod_scalars then
+              n1group, n1map := NormOneGroup(LO : ModScalars);
+              LO`norm_one_units_mod_scalars := [v@n1map : v in n1group];
+            end if;
+            num_units := #LO`norm_one_units_mod_scalars;
             // We compare the number of short vectors to the average number of elements with required norm
             // print "lhs = ", #inds*num_sv;
             // print "rhs = ", num_units*num;
@@ -957,7 +1109,26 @@ ii := Min([i : i in [1..#ords] | #ords_short_vals[i] gt 0 ] cat [1]);
             if not can_find_nbrs[i] then
               bool, elts := has_element_of_norm(ridls_colonZBs[<j,i>], u*g : all);
             else
-              elts := ElementsOfNorm(ridls_colons[<j,i>], u*g : ModUnits := mod_units[j]);
+              if not IsDefined(nbr_lats, <j,i>) then
+                nbr_lats[<j,i>] := neighbour_data(ridls_colons[<j,i>], ridls_colonZBs[<j,i>], g, P,
+                                                  discOH, nbr_split, nbr_Img, nbr_Binv);
+              end if;
+              nbr := nbr_lats[<j,i>];
+              if nbr[1] then
+                C := ridls_colons[<j,i>];
+                elts := elements_of_norm_in_lattices(ridls_colonZBs[<j,i>], nbr[2], u*g);
+                if not mod_units[j] then
+                  O := nbr[3] select RightOrder(C) else LeftOrder(C);
+                  if not assigned O`norm_one_units_mod_scalars then
+                    n1group, n1map := NormOneGroup(O : ModScalars);
+                    O`norm_one_units_mod_scalars := [v@n1map : v in n1group];
+                  end if;
+                  U := O`norm_one_units_mod_scalars;
+                  elts := nbr[3] select [e*v : e in elts, v in U] else [v*e : e in elts, v in U];
+                end if;
+              else
+                elts := ElementsOfNorm(ridls_colons[<j,i>], u*g : ModUnits := mod_units[j]);
+              end if;
               bool := not IsEmpty(elts);
               if debug then
                 bool_old, elts_old := has_element_of_norm(ridls_colonZBs[<j,i>], u*g : all);
