@@ -28,6 +28,23 @@ declare attributes GrpPSL2 : ideal_data;
 
 forward Gamma0Cosets;
 
+procedure compute_group_presentation(Gamma)
+  try
+    _ := Group(Gamma);
+  catch e
+    // If Magma hits an empty sequence, moving the center gives a different
+    // fundamental domain for the same group.
+    if "InternalShimuraSequenceDomain(" notin Sprint(e) or
+        "Sequence index 1 should be in the range 1 to 0" notin e`Object then
+      error e;
+    end if;
+    prec := Algebra(BaseRing(Gamma))`prec;
+    D := UnitDisc(: Center := Center(UnitDisc()) + 1/3, Precision := prec);
+    _ := FundamentalDomain(Gamma, D);
+    _ := Group(Gamma);
+  end try;
+end procedure;
+
 intrinsic cIdealDatum(
               Gamma::GrpPSL2, I::RngOrdIdl : 
               chi:=HeckeCharacterGroup(I, [1 .. Degree(NumberField(Order(I)))]).0,
@@ -72,9 +89,7 @@ intrinsic cIdealDatum(
   end if;
 
   if not (assigned Gamma`ShimFDSidepairsDomain and assigned Gamma`ShimFDDisc) then
-    // assigns attributes of Gamma which are needed in Gamma0Cosets
-    // this step can be slow
-    _ := Group(Gamma);
+    compute_group_presentation(Gamma);
   end if;
 
   X`CosetReps := Gamma0Cosets(X);

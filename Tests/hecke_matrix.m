@@ -10,7 +10,7 @@ MAX_PP_NORM := 50;
 OPTIONAL_TESTS := false;
 
 // set to true if you want to print times
-PRINT_TIMES := true;
+PRINT_TIMES := false;
 
 import "./ModFrmHil/ideal_datum.m" : induced_module_mtrxs_of_gens;
 
@@ -202,3 +202,19 @@ assert R!CharacteristicPolynomial(T7) eq (x^8 - 16*x^7 - 2624*x^6 + 34048*x^5 + 
 
 // TODO abhijitm add examples for nontrivial class number,
 // nonparitious weight, and more!
+
+// Seed 81 triggers an empty sequence in the fundamental domain calculation.
+// Check the operator at infinity when HeckeMatrix2 computes the presentation first.
+procedure test_presentation_at_infinity()
+  seed, step := GetSeed();
+  SetSeed(81);
+  R<x> := PolynomialRing(Rationals());
+  F := NumberField(x^3-x^2-2*x+1);
+  ZF := Integers(F);
+  B := QuaternionAlgebra(1*ZF, InfinitePlaces(F)[2..3]);
+  Gamma := FuchsianGroup(MaximalOrder(B));
+  compare_and_time(Gamma, 4*ZF, "Infinity", [2,2,2]);
+  SetSeed(seed, step);
+end procedure;
+
+test_presentation_at_infinity();

@@ -14,7 +14,7 @@ import !"Algebra/AlgQuat/enumerate.m" :
              EnumerativeSearchInternal, ReducedBasisInternal;
 import !"Geometry/GrpPSL2/GrpPSL2Shim/domain.m" : Vertices;
 import "weight_rep.m" : GetOrMakeP1, is_par_wt_2, matrix_of_action, matrix_of_induced_action, weight_rep_dim;
-import "ideal_datum.m" : induced_module_mtrxs_of_gens;
+import "ideal_datum.m" : compute_group_presentation, induced_module_mtrxs_of_gens;
 
 declare attributes GrpPSL2 : LevelCosets_new, H1s, ShimGroupSidepairsQuats, HeckeMatrixoo_new, HardHeckeMatrices_new, P1s_dict;
 declare attributes AlgQuat : NarrowClassGroup, NarrowClassGroupMap;
@@ -300,7 +300,7 @@ intrinsic HeckeMatrix2(Gamma::GrpPSL2, N, ell, weight, chi : UseAtkinLehner := f
   if not assigned Gamma`ShimFDSidepairsDomain then
     vprintf ModFrmHil: "Computing group structure (fundamental domain) ....... \n";
     vtime ModFrmHil:
-    _ := Group(Gamma);
+    compute_group_presentation(Gamma);
   end if;
 
   if not assigned O`RightIdealClasses or &or[not assigned Ol`FuchsianGroup : Ol in O`RightIdealClasses[1][3]] then
