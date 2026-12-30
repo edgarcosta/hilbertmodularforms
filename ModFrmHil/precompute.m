@@ -1227,7 +1227,17 @@ function get_tps_for_rids(OA, rids, p : rows:=0, support:=[])
     // because rids1 are likely to be used for most levels
     // (and usually the first record in OA`RightIdealClasses).
     // Don't cache the converted tps, they take far too much memory!
-    tps1 := get_tps_for_rids(OA, rids1, p : rows:=rows);
+    // Pass the support of rids1: precompute_tps uses it to decide where
+    // ElementsOfNorm (Magma's Neighbors) is safe, and without it treats every
+    // prime as outside the support.
+    support1 := [];
+    for rec1 in OA`RightIdealClasses do
+      if IsIdentical(rec1`rids, rids1) then
+        support1 := rec1`support;
+        break;
+      end if;
+    end for;
+    tps1 := get_tps_for_rids(OA, rids1, p : rows:=rows, support:=support1);
     vprintf ModFrmHil, 2: "Converting tp's for prime of norm %o: ", Norm(p);
     vtime ModFrmHil, 2:
     tps := convert_tps(tps1, elts, rows);
