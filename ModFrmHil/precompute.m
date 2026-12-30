@@ -1303,3 +1303,203 @@ intrinsic DeleteHeckePrecomputation(O::AlgAssVOrd, P::RngOrdIdl)
     end for;
   end if;
 end intrinsic;
+
+////////////////////////////////////////////////////////////////////////////////
+// Saving and loading the Hecke precomputation of an order
+//
+// The tps depend on the right ideal class representatives, which are random,
+// so the file holds the classes too, and loading installs them on the order
+// before any tps are looked up. Elements are written as integer lines
+// "den c_1 ... c_n" with respect to the power basis of the field and the
+// basis 1, i, j, k of the algebra; ideals and orders by Z-bases.
+
+// The fields of rids_record in Magma's package/Algebra/AlgAss/enum.m, which
+// cannot be imported; records loaded from a file use this format.
+tps_file_rids_record := recformat< orders:SeqEnum, rids:SeqEnum, support:SeqEnum,
+                          rids1:SeqEnum, rids_conversion:SeqEnum,
+                          tps:Assoc, tps_rows:Assoc,
+                          rids_colonZBs:Assoc, rids_colons:Assoc,
+                          rids_narrow_class_junk:List >;
+
+// x is an element of the field or of its ring of integers; coordinates are
+// on the power basis of the field in both cases
+function tps_file_field_line(x, F)
+  v := Eltseq(F ! x);
+  den := LCM([Denominator(a) : a in v]);
+  return IntegerToString(den) cat " " cat Join([IntegerToString(Integers()!(den*a)) : a in v], " ");
+end function;
+
+function tps_file_alg_line(x)
+  v := &cat[Eltseq(c) : c in Eltseq(x)];
+  den := LCM([Denominator(a) : a in v]);
+  return IntegerToString(den) cat " " cat Join([IntegerToString(Integers()!(den*a)) : a in v], " ");
+end function;
+
+function tps_file_read_ints(fh)
+  s := Gets(fh);
+  error if IsEof(s), "Unexpected end of Hecke precomputation file";
+  return StringToIntegerSequence(s);
+end function;
+
+function tps_file_read_field(fh, F)
+  v := tps_file_read_ints(fh);
+  return F ! [a/v[1] : a in v[2..#v]];
+end function;
+
+function tps_file_read_alg(fh, A, F)
+  v := tps_file_read_ints(fh);
+  d := Degree(F);
+  return A ! [F ! [a/v[1] : a in v[2 + k*d .. 1 + (k+1)*d]] : k in [0..3]];
+end function;
+
+function tps_file_read_zf_ideal(fh, F)
+  n := tps_file_read_ints(fh)[1];
+  return ideal<Integers(F) | [tps_file_read_field(fh, F) : t in [1..n]]>;
+end function;
+
+procedure tps_file_put_zf_ideal(fh, I, F)
+  gens := Generators(I);
+  Puts(fh, IntegerToString(#gens));
+  for g in gens do Puts(fh, tps_file_field_line(g, F)); end for;
+end procedure;
+
+procedure tps_file_put_alg_seq(fh, S)
+  Puts(fh, IntegerToString(#S));
+  for x in S do Puts(fh, tps_file_alg_line(x)); end for;
+end procedure;
+
+function tps_file_read_alg_seq(fh, A, F)
+  n := tps_file_read_ints(fh)[1];
+  return [A | tps_file_read_alg(fh, A, F) : t in [1..n]];
+end function;
+
+intrinsic SaveHeckePrecomputation(O::AlgAssVOrd, filename::MonStgElt)
+{Write the right ideal classes of the quaternion order O, with the data stored on
+them for computing Hecke operators of Hilbert modular forms, to the file filename.
+LoadHeckePrecomputation reads it into the same order constructed in another session.}
+  require assigned O`RightIdealClasses and #O`RightIdealClasses gt 0 :
+    "The order has no stored right ideal classes";
+  A := Algebra(O);
+  F := BaseField(A);
+  require ISA(Type(F), FldNum) and IsAbsoluteField(F) :
+    "The base field must be an absolute number field";
+  d := Degree(F);
+  recs := O`RightIdealClasses;
+  fh := Open(filename, "w");
+  Puts(fh, "HMFTPS 1");
+  Puts(fh, IntegerToString(d));
+  pol := Eltseq(DefiningPolynomial(F));
+  den := LCM([Denominator(a) : a in pol]);
+  Puts(fh, IntegerToString(den) cat " " cat Join([IntegerToString(Integers()!(den*a)) : a in pol], " "));
+  Puts(fh, tps_file_field_line(A.1^2, F));
+  Puts(fh, tps_file_field_line(A.2^2, F));
+  tps_file_put_zf_ideal(fh, Discriminant(O), F);
+  tps_file_put_alg_seq(fh, ZBasis(O));
+  Puts(fh, IntegerToString(#recs));
+  for r in [1..#recs] do
+    rec := recs[r];
+    // the record whose rids were converted to these, or 0
+    src := 0;
+    if assigned rec`rids1 then
+      for s in [1..#recs] do
+        if IsIdentical(recs[s]`rids, rec`rids1) then src := s; break; end if;
+      end for;
+      error if src eq 0, "The source of converted right ideal classes is not stored";
+    end if;
+    Puts(fh, IntegerToString(src));
+    Puts(fh, IntegerToString(#rec`support));
+    for P in rec`support do tps_file_put_zf_ideal(fh, P, F); end for;
+    Puts(fh, IntegerToString(#rec`rids));
+    for I in rec`rids do
+      tps_file_put_zf_ideal(fh, Norm(I), F);
+      tps_file_put_alg_seq(fh, ZBasis(I));
+    end for;
+    if src ne 0 then
+      tps_file_put_alg_seq(fh, rec`rids_conversion);
+    end if;
+    primes := assigned rec`tps select [P : P in Keys(rec`tps)] else [];
+    Puts(fh, IntegerToString(#primes));
+    for P in primes do
+      tps_file_put_zf_ideal(fh, P, F);
+      rows := rec`tps_rows[P];
+      Puts(fh, IntegerToString(#rows) cat " " cat Join([IntegerToString(j) : j in rows], " "));
+      tP := rec`tps[P];
+      keys := [k : k in Keys(tP)];
+      Puts(fh, IntegerToString(#keys));
+      for k in keys do
+        Puts(fh, IntegerToString(k[1]) cat " " cat IntegerToString(k[2]));
+        tps_file_put_alg_seq(fh, tP[k]);
+      end for;
+    end for;
+  end for;
+  Puts(fh, "END");
+  Flush(fh);
+  delete fh;
+end intrinsic;
+
+intrinsic LoadHeckePrecomputation(O::AlgAssVOrd, filename::MonStgElt)
+{Read into the quaternion order O the right ideal classes and Hecke precomputation
+written by SaveHeckePrecomputation, for the same order (possibly constructed in
+another session). O must not have right ideal classes yet.}
+  require not assigned O`RightIdealClasses or #O`RightIdealClasses eq 0 :
+    "The order already has right ideal classes";
+  A := Algebra(O);
+  F := BaseField(A);
+  ZF := Integers(F);
+  d := Degree(F);
+  fh := Open(filename, "r");
+  error if Gets(fh) ne "HMFTPS 1", "Not a Hecke precomputation file";
+  error if tps_file_read_ints(fh) ne [d], "The file is for a field of another degree";
+  v := tps_file_read_ints(fh);
+  error if Eltseq(DefiningPolynomial(F)) ne [a/v[1] : a in v[2..#v]],
+    "The file is for another field (defining polynomial differs)";
+  error if tps_file_read_field(fh, F) ne F!(A.1^2) or tps_file_read_field(fh, F) ne F!(A.2^2),
+    "The file is for another quaternion algebra (i^2, j^2 differ)";
+  disc := tps_file_read_zf_ideal(fh, F);
+  zb := tps_file_read_alg_seq(fh, A, F);
+  // an order inside O with the same discriminant is O
+  error if disc ne Discriminant(O) or not forall{x : x in zb | x in O},
+    "The file is for another quaternion order";
+  nrecs := tps_file_read_ints(fh)[1];
+  recs := [* *];
+  for r in [1..nrecs] do
+    src := tps_file_read_ints(fh)[1];
+    support := [tps_file_read_zf_ideal(fh, F) : t in [1..tps_file_read_ints(fh)[1]]];
+    h := tps_file_read_ints(fh)[1];
+    rids := [];
+    for t in [1..h] do
+      nm := tps_file_read_zf_ideal(fh, F);
+      I := rideal<O | tps_file_read_alg_seq(fh, A, F)>;
+      error if Norm(I) ne nm, "A right ideal class does not match the order";
+      Append(~rids, I);
+    end for;
+    rec := rec< tps_file_rids_record | rids := rids, support := support >;
+    if src ne 0 then
+      error if src ge r, "Converted right ideal classes precede their source";
+      rec`rids1 := recs[src]`rids;
+      rec`rids_conversion := tps_file_read_alg_seq(fh, A, F);
+    end if;
+    np := tps_file_read_ints(fh)[1];
+    if np gt 0 then
+      PI := PowerIdeal(ZF);
+      rec`tps := AssociativeArray(PI);
+      rec`tps_rows := AssociativeArray(PI);
+      for t in [1..np] do
+        P := tps_file_read_zf_ideal(fh, F);
+        rows := tps_file_read_ints(fh);
+        error if IsEmpty(rows) or rows[1] ne #rows - 1, "Incorrect row count in Hecke precomputation file";
+        rec`tps_rows[P] := rows[2..#rows];
+        tP := AssociativeArray(CartesianProduct([1..h], [1..h]));
+        for u in [1..tps_file_read_ints(fh)[1]] do
+          k := tps_file_read_ints(fh);
+          tP[<k[1], k[2]>] := tps_file_read_alg_seq(fh, A, F);
+        end for;
+        rec`tps[P] := tP;
+      end for;
+    end if;
+    Append(~recs, rec);
+  end for;
+  error if Gets(fh) ne "END", "The Hecke precomputation file is truncated";
+  delete fh;
+  O`RightIdealClasses := recs;
+end intrinsic;
