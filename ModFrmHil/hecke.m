@@ -1543,6 +1543,8 @@ function RawSpace(M)
                Weight(M), CentralCharacter(M));
   Mraw`QuaternionOrder   := M`QuaternionOrder;
   Mraw`rids              := M`rids;
+  // get_rids returns M`support with M`rids, so copy it too
+  Mraw`support           := M`support;
   if assigned M`ModFrmHilDirFacts then // iff NewLevel ne Level ???
     Mraw`splitting_map     := M`splitting_map;
     Mraw`ModFrmHilDirFacts := M`ModFrmHilDirFacts;
@@ -1649,8 +1651,10 @@ intrinsic NewformsOfDegree1(M::ModFrmHil) -> List
   ZF := Integers(F);
   N  := Level(M);
 
+  // Only levels that NewLevel(M) divides contribute oldforms to M: a new
+  // subspace has none, and expecting them made this loop run forever.
   old_sizes := {* #Divisors(N div N0) ^^ number_of_weight2_newforms_of_degree1(N0)
-                : N0 in Divisors(N) | N0 ne N *};
+                : N0 in Divisors(N) | N0 ne N and N0 subset NewLevel(M) *};
   vprint ModFrmHil:
     "Oldforms of degree 1 should appear with multiplicities", old_sizes;
 
